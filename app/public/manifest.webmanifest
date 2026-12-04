@@ -1,0 +1,11 @@
+{
+  "name": "NovaTech",
+  "short_name": "NovaTech",
+  "description": "Laptops, PCs, impresoras y accesorios con garantía oficial",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5faff",
+  "theme_color": "#0b2d5b",
+  "lang": "es",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

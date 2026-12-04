@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "api", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--prefix", "server"], "port": 3333 },
+    { "name": "tienda", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--prefix", "app"], "port": 5173 }
+  ]
+}

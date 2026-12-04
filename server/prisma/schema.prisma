@@ -1,0 +1,164 @@
+// Modelo de datos de la tienda.
+// En desarrollo usa SQLite (un archivo, sin instalar nada). Para producción cambia
+// provider a "postgresql" y DATABASE_URL a tu servidor PostgreSQL; el resto queda igual.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  STAFF
+}
+
+enum OrderStatus {
+  PENDIENTE
+  PAGADO
+  ENVIADO
+  ENTREGADO
+  CANCELADO
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  username     String?  @unique // usuario para entrar al panel
+  name         String
+  passwordHash String
+  role         Role     @default(STAFF)
+  createdAt    DateTime @default(now())
+}
+
+model Category {
+  id          String    @id // slug: laptops, desktops…
+  name        String
+  description String
+  color       String
+  sortOrder   Int       @default(0)
+  products    Product[]
+}
+
+model Product {
+  id               String      @id @default(cuid())
+  slug             String      @unique
+  name             String
+  brand            String
+  categoryId       String
+  category         Category    @relation(fields: [categoryId], references: [id])
+  price            Int // en la moneda de la tienda, sin decimales
+  compareAtPrice   Int?
+  stock            Int         @default(0)
+  active           Boolean     @default(true)
+  // Agregados de reseñas (se recalculan al aprobar/borrar reseñas) para listar rápido
+  rating           Float       @default(0)
+  reviewCount      Int         @default(0)
+  shortDescription String
+  // Campos flexibles guardados como JSON (texto) para no atar el modelo a una categoría
+  badges           String      @default("[]")
+  useCases         String      @default("[]")
+  colors           String      @default("[]")
+  highlights       String      @default("[]")
+  specs            String      @default("{}")
+  variants         String      @default("[]")
+  images           String      @default("[]")
+  shape            String?
+  videoUrl         String? // enlace opcional (YouTube, TikTok, Facebook, Vimeo…)
+  reviews          Review[]
+  orderItems       OrderItem[]
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  @@index([categoryId])
+  @@index([brand])
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  author    String
+  rating    Int
+  title     String
+  body      String
+  verified  Boolean  @default(false)
+  approved  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@index([productId])
+}
+
+model Bundle {
+  id          String  @id @default(cuid())
+  name        String
+  description String
+  discountPct Int
+  productIds  String  @default("[]")
+  active      Boolean @default(true)
+}
+
+model Order {
+  id            String      @id @default(cuid())
+  code          String      @unique // NT-000123, visible para el cliente
+  status        OrderStatus @default(PENDIENTE)
+  customerName  String
+  phone         String
+  email         String
+  taxId         String?
+  delivery      String // ship | pickup
+  city          String?
+  zone          String?
+  address       String?
+  paymentMethod String // qr | card | transfer | cod
+  subtotal      Int
+  discount      Int         @default(0) // descuento por combos
+  shipping      Int
+  total         Int
+  notes         String?
+  items         OrderItem[]
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id         String  @id @default(cuid())
+  orderId    String
+  order      Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId  String
+  product    Product @relation(fields: [productId], references: [id])
+  name       String // copia del nombre al momento de la compra
+  selections String  @default("{}")
+  unitPrice  Int
+  quantity   Int
+}
+
+// Configuración editable desde el panel (datos de la empresa, pagos, envío…), guardada como JSON
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+model Subscriber {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  createdAt DateTime @default(now())
+}
+
+/// Preguntas que Techi (modo gratuito) no entendió: el administrador las responde desde el panel
+model TechiQuestion {
+  id         String   @id @default(cuid())
+  text       String
+  normalized String   @unique
+  page       String?
+  count      Int      @default(1)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}

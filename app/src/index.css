@@ -1,0 +1,99 @@
+@import 'tailwindcss';
+
+/* ===== Sistema de diseño: tokens ===== */
+@theme {
+  --font-display: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+  --font-techi: 'Orbitron', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --color-ink: #0b2d5b;
+  --color-ink-soft: #48607f;
+  --color-paper: #f5faff;
+  --color-card: #ffffff;
+  --color-line: #dae7f2;
+  --color-brand: #0094b3;
+  --color-brand-dark: #007893;
+  --color-brand-soft: #dff4fb;
+  --color-accent: #00d1c1;
+  --color-sky: #a7e4f5;
+  --color-hot: #ff5a47;
+  --color-mint: #12b886;
+  --color-sun: #f5b83d;
+
+  --radius-xl2: 1.25rem;
+  --shadow-soft: 0 1px 2px rgb(11 45 91 / 0.04), 0 8px 24px -8px rgb(11 45 91 / 0.12);
+  --shadow-lift: 0 2px 4px rgb(11 45 91 / 0.05), 0 24px 48px -16px rgb(11 45 91 / 0.25);
+
+  --animate-marquee: marquee 40s linear infinite;
+  --animate-float: float 6s ease-in-out infinite;
+}
+
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; scroll-behavior: smooth; }
+  body {
+    @apply bg-paper text-ink font-sans antialiased;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  h1, h2, h3 { @apply font-display tracking-tight; }
+  ::selection { background: var(--color-brand); color: white; }
+}
+
+/* Componentes reutilizables (Tailwind v4 usa @utility para clases propias) */
+@utility container-x { @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8; }
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-semibold transition active:scale-[0.98] disabled:opacity-50; }
+@utility btn-primary { @apply btn bg-ink text-white hover:bg-brand; }
+@utility btn-brand { @apply btn bg-brand text-white hover:bg-brand-dark shadow-[0_8px_24px_-8px_var(--color-brand)]; }
+@utility btn-ghost { @apply btn border border-ink/15 bg-white hover:border-ink; }
+@utility chip { @apply inline-flex items-center gap-1 rounded-full border border-line bg-white px-3.5 py-1.5 text-sm font-medium transition hover:border-ink; }
+@utility chip-on { @apply border-ink bg-ink text-white; }
+@utility eyebrow { @apply text-xs font-semibold uppercase tracking-[0.18em] text-brand; }
+@utility input { @apply w-full rounded-xl border border-line bg-white px-4 py-3 text-sm outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/15; }
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* ===== Fondo genérico para fotos de productos (escenario suave, sin ruido) ===== */
+.product-stage {
+  background:
+    radial-gradient(55% 45% at 50% 42%, rgb(167 228 245 / 0.55), transparent 72%),
+    radial-gradient(40% 30% at 85% 12%, rgb(0 209 193 / 0.12), transparent 70%),
+    linear-gradient(180deg, #ffffff 0%, #eef6fc 100%);
+}
+.product-stage-dots {
+  background-image: radial-gradient(circle, rgb(11 45 91 / 0.09) 1px, transparent 1.3px);
+  background-size: 5% 5%;
+  mask-image: radial-gradient(70% 60% at 50% 45%, transparent 25%, #000 85%);
+}
+
+/* ===== Escenario tecnológico de productos (ver ProductStage.tsx) ===== */
+.tech-stage { background: #0b2d5b; isolation: isolate; }
+.stage-spot { opacity: 0; animation: stage-spot calc(12s * var(--stage-speed, 1)) ease-in-out infinite; }
+@keyframes stage-spot { 0% { opacity: 0; } 12% { opacity: 1; } 33% { opacity: 1; } 45% { opacity: 0; } 100% { opacity: 0; } }
+.stage-pulse { animation: stage-pulse calc(2.6s * var(--stage-speed, 1)) ease-in-out infinite; }
+@keyframes stage-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.75; } }
+.stage-twinkle { animation: stage-twinkle calc(3.4s * var(--stage-speed, 1)) ease-in-out infinite; }
+@keyframes stage-twinkle { 0%, 100% { opacity: 0.1; } 50% { opacity: 0.55; } }
+.stage-spin { animation: stage-dash calc(6s * var(--stage-speed, 1)) linear infinite; }
+.stage-spin-rev { animation: stage-dash calc(9s * var(--stage-speed, 1)) linear infinite reverse; }
+@keyframes stage-dash { to { stroke-dashoffset: -220; } }
+.stage-core { animation: stage-core calc(2.4s * var(--stage-speed, 1)) ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes stage-core { 0%, 100% { opacity: 0.7; transform: scale(0.92); } 50% { opacity: 1; transform: scale(1.06); } }
+/* Brillo de contorno para que productos oscuros resalten sobre el fondo azul */
+.stage-product { filter: drop-shadow(0 0 1px rgb(167 228 245 / 0.55)) drop-shadow(0 0 18px rgb(0 209 193 / 0.28)) drop-shadow(0 22px 18px rgb(2 10 25 / 0.55)); }
+@media (prefers-reduced-motion: reduce) {
+  .stage-spot, .stage-pulse, .stage-twinkle, .stage-spin, .stage-spin-rev, .stage-core { animation: none; }
+  .stage-spot:first-of-type { opacity: 1; }
+}
