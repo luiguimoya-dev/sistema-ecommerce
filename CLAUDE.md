@@ -1,0 +1,74 @@
+# NovaTech: contexto para Claude
+
+Tienda online de computadoras con panel de administración y el asistente Techi. Detalle completo en `README.md`.
+
+> **Este repositorio es público.** No escribas aquí, ni en el código, contraseñas, claves, datos de clientes ni enlaces privados.
+
+## Cómo trabajar con el usuario
+
+- Responde siempre en **español sencillo**. No asumas que sabe programar: da pasos cortos y explica qué hará cada cosa.
+- Todo debe funcionar **gratis**. Techi se queda en modo básico (sin clave de IA) salvo que pida lo contrario.
+- Prueba los cambios en el navegador (computadora y celular) antes de decir que están listos.
+- Usa solo la paleta de la marca: `#0B2D5B`, `#0094B3`, `#00D1C1`, `#A7E4F5`, `#F5FAFF`.
+- El diseño importa mucho: debe verse profesional y vender.
+- Haz commit y push **solo cuando lo pida**.
+
+## Reglas de seguridad
+
+- Nunca muestres el contenido de `server/.env`.
+- Nunca ejecutes `prisma migrate reset` ni borres `server/prisma/dev.db` o `server/uploads` sin permiso claro.
+- Nunca subas `.env`, `*.db`, `server/backups` ni `server/uploads` (ya están en `.gitignore`).
+- Antes de cambios grandes en los datos, guarda una copia de la base en `server/backups`.
+
+## Encender la tienda
+
+`.claude/launch.json` define dos servidores: `api` (puerto 3333) y `tienda` (puerto 5173). El panel está en `/admin`.
+
+En una computadora nueva (Node.js 26):
+
+1. `npm install` en `server/`, luego `npx prisma generate`.
+2. `npm install` en `app/`.
+3. Copiar los datos privados dentro de `server/`: `.env`, `prisma/dev.db` y `uploads/`. El usuario los tiene en `datos-privados-novatech.zip`. Si faltan, pídeselos; no crees una base nueva sin avisar.
+
+En PowerShell, si `npm` o `npx` están bloqueados, usa `npm.cmd` y `npx.cmd`.
+
+Revisar que todo compila: `npm run build` en `app/` y `npm run typecheck` en `server/`.
+
+## Dos computadoras
+
+- **Al empezar:** `git pull`. **Al terminar:** si el usuario lo pide, commit y `git push`.
+- Si `package.json` cambió, repite `npm install`. Si hay migraciones nuevas, guarda una copia de la base y usa `npx prisma migrate deploy`.
+- GitHub lleva solo el código. La base de datos y las fotos se pasan a mano con el ZIP, que **reemplaza** lo que haya en la otra computadora.
+- Para hacer un ZIP nuevo, copia la base con `VACUUM INTO` (no copies el archivo en uso) y guárdalo en `server/backups`.
+
+## Versiones
+
+La versión está en `app/package.json` y `server/package.json` (van iguales). Cuando el usuario pida "una nueva versión": sube el número en ambos, compila, haz commit, crea la etiqueta `vX.Y.Z` y haz push de `main` y de la etiqueta.
+
+## Dónde está cada cosa
+
+| Tema | Archivos |
+|---|---|
+| Encabezado, menú y botón «Catálogo PDF» | `app/src/components/Layout.tsx` |
+| Catálogo PDF (`GET /api/catalogo.pdf`) | `server/src/catalog/` (`pdf.ts` dibuja las páginas) |
+| Dibujo y ventana de la ficha técnica | `app/src/components/TechSheet.tsx`, `app/src/lib/techSheet.ts` |
+| PDF de fichas y su sección del panel | `app/src/lib/sheetPdf.tsx`, `app/src/pages/admin/TechSheets.tsx` |
+| Fondo de la ficha | `app/public/ficha/plantilla-12x15.webp` |
+| Techi básico y lo que aprende | `server/src/assistantBasic.ts`, `server/src/techiLearning.ts` |
+| Datos de la tienda (por defecto) | `server/src/settings.ts`, `app/src/config/store.ts` |
+| Importador de laptops | `server/prisma/importar-laptops.ts` |
+
+## Decisiones tomadas
+
+- **Catálogo PDF:** solo productos visibles, con stock y con precio. Se rehace solo cuando cambian los datos. Laptops, escritorio y All in One: 1 o 2 por página. Tamaño carta.
+- **Botón del catálogo:** en la esquina superior derecha, junto al carrito. Con texto desde 1520 px (`min-[95rem]`), solo ícono en pantallas menores.
+- **Ficha técnica:** 12 × 15 cm, girada, arriba o abajo a la derecha de una hoja carta. El cliente solo la ve; imprimir y descargar es del personal. El PDF puede ser de 2 por hoja carta o de 1 por página.
+- **Productos con precio 0** no se pueden publicar.
+- **Importador** (`npm run importar:laptops`): lee `LAPTOPS_SHEET_URL` de `server/.env`. Conserva stock, fotos, textos y visibilidad. `FIXES` guarda correcciones confirmadas por la tienda: no las deshagas. Los textos de gráficas "AMD Radeon … Dedicada" se dejan como están, y los datos de Acer "Ebook Yoga" y de Lenovo V15 Athlon (2 GB) ya fueron verificados.
+
+## Pendiente (al 3 de diciembre de 2026)
+
+- Precios, stock y fotos de las 24 laptops importadas: están ocultas, con precio y stock en 0. El importador no lee stock todavía.
+- Decidir si se ocultan las laptops de ejemplo y si "F16 GAMING" es la misma que la laptop N.º 1 de la hoja.
+- Reemplazar reseñas, estadísticas, cupón y promesas de ejemplo por datos reales.
+- Publicar la tienda en internet. Se habló de Railway (plan gratis); no está preparado. Hasta entonces, los QR de las fichas apuntan a la PC.
