@@ -61,7 +61,7 @@ La versión está en `app/package.json` y `server/package.json` (van iguales). C
 
 ## Decisiones tomadas
 
-- **Catálogo PDF:** solo productos visibles, con stock y con precio. Se rehace solo cuando cambian los datos. Laptops, escritorio y All in One: 1 o 2 por página. Tamaño carta.
+- **Catálogo PDF:** solo productos visibles, con stock y con precio. Se rehace solo cuando cambian los datos. Laptops, escritorio y All in One: 1 o 2 por página. Tamaño carta. Laptops, PCs y All in One se separan por uso (Gaming, Diseño, Oficina y Empresa, Estudio y Hogar; manda el primer uso del producto), y cada sección empieza con una hoja separadora con Techi haciendo algo de ese tipo (`server/src/catalog/techi.ts`).
 - **Botón del catálogo:** en la esquina superior derecha, junto al carrito. Con texto desde 1520 px (`min-[95rem]`), solo ícono en pantallas menores.
 - **Ficha técnica:** 12 × 15 cm, girada, arriba o abajo a la derecha de una hoja carta. El cliente solo la ve; imprimir y descargar es del personal. El PDF puede ser de 2 por hoja carta o de 1 por página.
 - **Productos con precio 0** no se pueden publicar.

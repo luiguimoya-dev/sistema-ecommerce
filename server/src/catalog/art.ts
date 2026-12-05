@@ -56,7 +56,7 @@ async function productImage(p: CatalogProduct, boxW: number, boxH: number) {
 }
 
 /** Pone el producto (con sombra en el piso) centrado en cx, cy sobre un fondo SVG y devuelve un JPEG */
-async function compose(w: number, h: number, background: string, items: { p: CatalogProduct; cx: number; cy: number; w: number; h: number }[]) {
+export async function compose(w: number, h: number, background: string, items: { p: CatalogProduct; cx: number; cy: number; w: number; h: number }[]) {
   const layers: OverlayOptions[] = []
   for (const it of items) {
     const img = await productImage(it.p, it.w, it.h)
@@ -70,7 +70,7 @@ async function compose(w: number, h: number, background: string, items: { p: Cat
   return sharp(svg(w, h, background)).flatten({ background: PAPER }).composite(layers).jpeg({ quality: 86, chromaSubsampling: '4:4:4' }).toBuffer()
 }
 
-const dots = (x: number, y: number, cols: number, rows: number, color: string, gap = 10) =>
+export const dots = (x: number, y: number, cols: number, rows: number, color: string, gap = 10) =>
   Array.from({ length: cols * rows }, (_, i) => `<circle cx="${x + (i % cols) * gap}" cy="${y + Math.floor(i / cols) * gap}" r="1.3" fill="${color}"/>`).join('')
 
 /** Recuadro de un producto: fondo claro con la diagonal de la marca (a la derecha o a la izquierda) */

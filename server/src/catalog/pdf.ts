@@ -9,6 +9,7 @@ import { getSettings, type StoreSettings } from '../settings.js'
 import { CYAN, NAVY, PAPER, SKY, TEAL, coverArt, darkArt, logoImage, panelArt, tileArt, type CatalogProduct } from './art.js'
 import { ICONS, WHATSAPP, type IconName } from './icons.js'
 import { DEVICES, catalogSpecs, giftOf, hasUpgrades } from './specs.js'
+import { DIVIDER_PANEL, dividerArt, type TechiKind } from './techi.js'
 
 /**
  * Catálogo en PDF: se arma en el momento con los productos visibles, con stock y con precio.
@@ -38,7 +39,24 @@ const longDate = (d: Date) => d.toLocaleDateString('es-BO', { day: 'numeric', mo
 const isLocal = (origin: string) => /\/\/(localhost|127\.|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(origin)
 
 type Category = { id: string; name: string; description: string }
-type Group = { cat: Category; items: CatalogProduct[]; pages: CatalogProduct[][] }
+/** Sección del catálogo: una categoría, o una parte de ella según el uso (laptops gaming, de oficina…) */
+type Group = { key: string; cat: Category; title: string; sub: string; lines: [string, string]; bullets: string[]; icon: IconName; kind: TechiKind; items: CatalogProduct[]; pages: CatalogProduct[][] }
+
+/** Usos que separan laptops, PCs y All in One. El primer uso del producto decide su sección. */
+const USES: { id: string; match: string[]; kind: TechiKind; icon: IconName; title: (c: string) => string; line2: string; joiner: boolean; sub: string; bullets: string[] }[] = [
+  { id: 'gaming', match: ['gaming'], kind: 'gaming', icon: 'gpu', title: (c) => `${c} Gaming`, line2: 'GAMING', joiner: false,
+    sub: 'Potencia para jugar, transmitir y crear sin límites.', bullets: ['Tarjeta de video dedicada', 'Procesadores de alto rendimiento', 'También rinden en diseño y edición'] },
+  { id: 'diseno', match: ['diseno'], kind: 'diseno', icon: 'layers', title: (c) => `${c} para Diseño`, line2: 'DISEÑO Y CREACIÓN', joiner: true,
+    sub: 'Pantalla y potencia para crear sin esperas.', bullets: ['Edición de foto y video', 'Programas de diseño y 3D', 'Colores y detalle en pantalla'] },
+  { id: 'oficina', match: ['empresa', 'oficina'], kind: 'oficina', icon: 'laptop', title: (c) => `${c} para Oficina y Empresa`, line2: 'OFICINA Y EMPRESA', joiner: true,
+    sub: 'Equipos confiables para trabajar todo el día.', bullets: ['Office, correo y videollamadas', 'Resistentes al uso diario', 'Con factura y garantía'] },
+  { id: 'estudio', match: ['estudio', 'hogar'], kind: 'estudio', icon: 'monitor', title: (c) => `${c} para Estudio y Hogar`, line2: 'ESTUDIO Y HOGAR', joiner: true,
+    sub: 'Para clases, tareas y entretenimiento en casa.', bullets: ['Clases virtuales y tareas', 'Livianas y fáciles de llevar', 'Precios accesibles'] },
+]
+const useOf = (p: CatalogProduct) => {
+  for (const u of p.useCases) { const found = USES.find((x) => x.match.includes(u)); if (found) return found }
+  return null
+}
 type Opts = { font?: Font; size?: number; color?: string; w?: number; align?: 'left' | 'center' | 'right'; lines?: number; min?: number; spacing?: number; link?: string; goTo?: string }
 
 /** Reparte los productos en páginas según el tipo */
@@ -68,12 +86,23 @@ async function build(products: CatalogProduct[], cats: Category[], s: StoreSetti
   const local = isLocal(origin)
   const host = origin.replace(/^https?:\/\//, '')
   const wa = (text: string) => `https://wa.me/${s.whatsapp}?text=${encodeURIComponent(text)}`
-  const groups: Group[] = cats.map((cat) => {
-    const items = products.filter((p) => p.category === cat.id)
-    return { cat, items, pages: paginate(cat.id, items) }
-  }).filter((g) => g.items.length)
+  const groups: Group[] = []
+  for (const cat of cats) {
+    const all = products.filter((p) => p.category === cat.id)
+    if (!all.length) continue
+    const parts = DEVICES.includes(cat.id) ? USES.map((u) => ({ u, items: all.filter((p) => useOf(p) === u) })) : []
+    const rest = all.filter((p) => !parts.some((x) => x.items.includes(p)))
+    for (const { u, items } of parts) {
+      if (!items.length) continue
+      groups.push({ key: `${cat.id}-${u.id}`, cat, title: u.title(cat.name), sub: u.sub, lines: [u.joiner ? `${cat.name} para` : cat.name, u.line2], bullets: u.bullets, icon: u.icon, kind: u.kind, items, pages: paginate(cat.id, items) })
+    }
+    if (rest.length) {
+      const named = parts.some((x) => x.items.length) // si hay secciones por uso, el resto va como "Otros"
+      groups.push({ key: cat.id, cat, title: named ? `Otros ${cat.name.toLowerCase()}` : cat.name, sub: cat.description || `${rest.length} productos disponibles`, lines: [named ? `Otros ${cat.name}` : cat.name, ''], bullets: [], icon: CAT_ICON[cat.id] ?? 'tag', kind: 'cajas', items: rest, pages: paginate(cat.id, rest) })
+    }
+  }
   const hasIndex = groups.length > 1
-  const total = 1 + (hasIndex ? 1 : 0) + groups.reduce((n, g) => n + g.pages.length, 0) + 1
+  const total = 1 + (hasIndex ? 1 : 0) + groups.reduce((n, g) => n + 1 + g.pages.length, 0) + 1
   let pageNo = 0
   const pays = [s.payments.qr.enabled && 'QR', s.payments.transfer.enabled && 'transferencia', s.payments.cod.enabled && 'contra entrega'].filter(Boolean) as string[]
   const payText = pays.length > 1 ? `${pays.slice(0, -1).join(', ')} o ${pays.at(-1)}` : pays[0] ?? ''
@@ -461,7 +490,7 @@ async function build(products: CatalogProduct[], cats: Category[], s: StoreSetti
   // ===== Índice =====
   if (hasIndex) {
     newPage()
-    header('¿Qué buscas hoy?', 'Toca una categoría para ir directo a ella', 'layers')
+    header('¿Qué buscas hoy?', 'Toca una sección para ir directo a ella', 'layers')
     const cols = groups.length > 4 ? 2 : 1, rows = Math.ceil(groups.length / cols), gap = 14
     const cw = (CW - gap * (cols - 1)) / cols, ch = Math.min(190, (BODY_BOTTOM - BODY_TOP - gap * (rows - 1)) / rows)
     let start = 3
@@ -473,30 +502,56 @@ async function build(products: CatalogProduct[], cats: Category[], s: StoreSetti
       doc.image(await tileArt(g.items.find(photo) ?? g.items[0], iw, ch), x + cw - iw, y, { width: iw, height: ch })
       doc.restore()
       doc.roundedRect(x, y, cw, ch, 16).lineWidth(0.8).stroke(LINE)
-      badge(CAT_ICON[g.cat.id] ?? 'tag', x + 30, y + 32, 17, i % 2 ? TEAL : NAVY)
+      badge(g.icon, x + 30, y + 32, 17, i % 2 ? TEAL : NAVY)
       const tw = cw - iw - 24
       let cy = y + 56
-      cy += text(g.cat.name.toUpperCase(), x + 14, cy, { font: 'head', size: 21, min: 15, w: tw, lines: 2 })
+      cy += text(g.title.toUpperCase(), x + 14, cy, { font: 'head', size: 21, min: 15, w: tw, lines: 2 })
       text(`${g.items.length} ${g.items.length === 1 ? 'producto' : 'productos'}`, x + 14, cy + 3, { size: 9, color: INK, w: tw })
       text('Desde', x + 14, y + ch - 41, { size: 8, color: INK, w: tw })
       text(money(Math.min(...g.items.map((p) => p.price))), x + 14, y + ch - 33, { font: 'head', size: 20, color: TEAL, w: tw })
       pill(`Pág. ${start}`, x + cw - 10, y + ch - 24, { bg: NAVY, fg: '#ffffff', size: 7.5, right: true })
-      doc.goTo(x, y, cw, ch, `cat-${g.cat.id}`)
-      start += g.pages.length
+      doc.goTo(x, y, cw, ch, `sec-${g.key}`)
+      start += 1 + g.pages.length
     }
     if (cols === 2 && groups.length % 2) invite(M + cw + gap, BODY_TOP + (rows - 1) * (ch + gap), cw, ch)
     footer()
   }
 
+  /** Hoja separadora: título grande, para qué sirve, Techi en acción y una muestra de la sección */
+  const divider = async (g: Group, gi: number) => {
+    newPage(NAVY)
+    doc.addNamedDestination(`sec-${g.key}`)
+    doc.outline.addItem(clean(g.title))
+    image(await dividerArt(g.kind, g.items.filter(photo).concat(g.items.filter((p) => !photo(p))), W, H), 0, 0, W, H)
+    pill(groups.length > 1 ? `SECCIÓN ${gi + 1} DE ${groups.length}` : 'NUESTROS EQUIPOS', M, 40, { bg: CYAN, fg: NAVY, size: 9 })
+    const [l1, l2] = g.lines
+    text(l1.toUpperCase(), M, 72, { font: 'head', size: l2 ? 40 : 60, min: 26, color: '#ffffff', w: CW })
+    if (l2) text(l2, M, 108, { font: 'head', size: 66, min: 34, color: CYAN, w: CW })
+    doc.roundedRect(M, 188, 56, 4, 2).fill(CYAN)
+    text(g.sub, M, 204, { size: 13, min: 10, color: SKY, w: 250, lines: 3 })
+    g.bullets.forEach((b, i) => {
+      const y = 272 + i * 46
+      badge('check', M + 15, y + 15, 15, i % 2 ? TEAL : CYAN, i % 2 ? '#ffffff' : NAVY)
+      text(b, M + 40, y + 6, { font: 'semi', size: 12, min: 9.5, color: '#ffffff', w: 210, lines: 2 })
+    })
+    // Panel blanco: cuántos hay, desde cuánto y una muestra (las fotos ya vienen dibujadas en el fondo)
+    const P = DIVIDER_PANEL, px = P.x + 22, pw = P.text - 36
+    text(`${g.items.length}`, px, P.y + 22, { font: 'head', size: 54, color: NAVY, w: pw })
+    text(g.items.length === 1 ? 'modelo disponible' : 'modelos disponibles', px, P.y + 80, { font: 'semi', size: 10, color: INK, w: pw })
+    text('Desde', px, P.y + 102, { size: 9, color: INK, w: pw })
+    text(money(Math.min(...g.items.map((p) => p.price))), px, P.y + 112, { font: 'head', size: 28, min: 18, color: TEAL, w: pw })
+    pill(`Ver modelos · pág. ${pageNo + 1}`, px, P.y + P.h - 34, { bg: NAVY, fg: '#ffffff', size: 8.5 })
+    doc.goTo(P.x, P.y, P.w, P.h, `sec-${g.key}-1`)
+    footer()
+  }
+
   // ===== Productos =====
-  for (const g of groups) {
+  for (const [gi, g] of groups.entries()) {
+    await divider(g, gi)
     for (const [n, items] of g.pages.entries()) {
       newPage()
-      if (n === 0) {
-        doc.addNamedDestination(`cat-${g.cat.id}`)
-        doc.outline.addItem(clean(g.cat.name))
-      }
-      header(g.cat.name, g.cat.description || `${g.items.length} productos disponibles`, CAT_ICON[g.cat.id] ?? 'tag')
+      if (n === 0) doc.addNamedDestination(`sec-${g.key}-1`)
+      header(g.title, g.sub, g.icon)
       const per = ['tablets', 'printers', 'projectors'].includes(g.cat.id) ? 4 : 6
       if (DEVICES.includes(g.cat.id) || g.items.length <= 2) {
         if (items.length === 1) await full(items[0])
