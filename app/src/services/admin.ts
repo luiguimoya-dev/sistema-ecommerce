@@ -19,10 +19,29 @@ export interface AdminReview {
   verified: boolean; approved: boolean; createdAt: string; product: { name: string; slug: string }
 }
 
-export type ProductInput = Omit<Product, 'id' | 'rating' | 'reviewCount' | 'reviews' | 'createdAt' | 'compareAtPrice' | 'shape'> & {
+export type ProductInput = Omit<Product, 'id' | 'rating' | 'reviewCount' | 'reviews' | 'createdAt' | 'compareAtPrice' | 'shape' | 'costUsd' | 'marginPct'> & {
   compareAtPrice: number | null
+  costUsd: number | null
+  marginPct: number | null
   shape: Product['shape'] | null
 }
+
+// ===== Precios en dólares (privado) =====
+export interface PricingSettings { mode: 'auto' | 'manual'; manualRate: number; minRate: number; defaultMarginPct: number }
+export interface PricingStatus {
+  settings: PricingSettings
+  market: { rate: number; source: string; at: string } | null
+  history: { date: string; rate: number }[]
+  withCost: number
+  roundTo: number
+  rate: number
+  reason: 'min' | 'auto' | 'manual'
+}
+export const usePricing = () => useQuery({ queryKey: ['admin', 'pricing'], queryFn: () => api<PricingStatus>('/api/admin/pricing') })
+/** Igual que el servidor: costo × cambio × (1 + ganancia), hacia arriba a 50 (termina en 00 o 50) */
+export const salePrice = (costUsd: number, marginPct: number, rate: number) =>
+  Math.ceil(Math.round(costUsd * rate * (1 + marginPct / 100) * 100) / 100 / 50) * 50
+export const rateText = (n: number) => n.toLocaleString('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 /** Resumen del panel. Se consulta cada 20 s (también con la pestaña en segundo plano) para avisar de pedidos nuevos */
 export const useStats = (enabled = true) =>

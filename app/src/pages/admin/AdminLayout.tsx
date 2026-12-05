@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { FileText, LayoutDashboard, Package, ShoppingCart, MessageSquareText, Mail, LogOut, Store, KeyRound, X, Settings, BellRing, Bot } from 'lucide-react'
+import { DollarSign, FileText, LayoutDashboard, Package, ShoppingCart, MessageSquareText, Mail, LogOut, Store, KeyRound, X, Settings, BellRing, Bot } from 'lucide-react'
 import { Logo } from '../../components/Brand'
 import { useAdmin } from '../../store/admin'
 import { changePassword, changeUsername, useStats } from '../../services/admin'
@@ -10,6 +10,7 @@ const NAV = [
   { to: '/admin', label: 'Panel', icon: LayoutDashboard, end: true },
   { to: '/admin/pedidos', label: 'Pedidos', icon: ShoppingCart },
   { to: '/admin/productos', label: 'Productos', icon: Package },
+  { to: '/admin/precios', label: 'Precios y dólar', icon: DollarSign },
   { to: '/admin/fichas', label: 'Fichas técnicas', icon: FileText },
   { to: '/admin/resenas', label: 'Reseñas', icon: MessageSquareText },
   { to: '/admin/suscriptores', label: 'Suscriptores', icon: Mail },

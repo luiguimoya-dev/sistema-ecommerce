@@ -68,7 +68,7 @@ function Row({ p, catName }: { p: Product; catName: string }) {
         </div>
       </td>
       <td className="p-4">{catName}</td>
-      <td className="p-4 text-right tabular-nums">{money(p.price)}</td>
+      <td className="p-4 text-right tabular-nums">{money(p.price)}{p.costUsd != null && <span className="block text-xs text-ink-soft">{p.costUsd} USD{p.marginPct != null ? ` · ${p.marginPct} %` : ''}</span>}</td>
       <td className="p-4">
         <div className="flex items-center gap-2">
           <input type="number" min={0} value={stock} onChange={(e) => setStock(e.target.value)} onBlur={saveStock} onKeyDown={(e) => e.key === 'Enter' && saveStock()}

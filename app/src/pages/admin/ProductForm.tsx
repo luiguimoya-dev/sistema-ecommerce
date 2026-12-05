@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ImagePlus, Plus, Trash2, X, PlayCircle } from 'lucide-react'
-import { uploadImage, useAdminProduct, useDeleteProduct, useSaveProduct, type ProductInput } from '../../services/admin'
+import { rateText, salePrice, uploadImage, useAdminProduct, useDeleteProduct, usePricing, useSaveProduct, type ProductInput } from '../../services/admin'
+import { money } from '../../lib/format'
 import { useCategories } from '../../services/catalog'
 import { useAdmin } from '../../store/admin'
 import { assetUrl } from '../../lib/api'
@@ -14,7 +15,7 @@ import { ProductCard } from '../../components/ProductCard'
 import type { Badge, Product, UseCase, VariantGroup } from '../../types'
 
 const EMPTY: ProductInput = {
-  name: '', slug: '', brand: '', category: 'laptops', price: 0, compareAtPrice: null, stock: 0, active: true,
+  name: '', slug: '', brand: '', category: 'laptops', price: 0, compareAtPrice: null, costUsd: null, marginPct: null, stock: 0, active: true,
   shortDescription: '', badges: [], useCases: [], colors: ['#2b2f3a', '#0094b3'], highlights: [], specs: {}, variants: [], images: [], shape: null, videoUrl: '',
 }
 
@@ -31,7 +32,7 @@ export default function ProductFormPage() {
 
 function toInput(p: Product): ProductInput {
   return {
-    name: p.name, slug: p.slug, brand: p.brand, category: p.category, price: p.price, compareAtPrice: p.compareAtPrice ?? null,
+    name: p.name, slug: p.slug, brand: p.brand, category: p.category, price: p.price, compareAtPrice: p.compareAtPrice ?? null, costUsd: p.costUsd ?? null, marginPct: p.marginPct ?? null,
     stock: p.stock, active: p.active ?? true, shortDescription: p.shortDescription, badges: p.badges, useCases: p.useCases,
     colors: p.colors.length === 2 ? p.colors : EMPTY.colors, highlights: p.highlights, specs: p.specs, variants: p.variants,
     images: p.images ?? [], shape: p.shape ?? null, videoUrl: p.videoUrl ?? '',
@@ -50,11 +51,16 @@ function ProductForm({ id, initial, rating }: { id?: string; initial: ProductInp
   const [uploading, setUploading] = useState(false)
   const [uploadErr, setUploadErr] = useState('')
   const [cutBg, setCutBg] = useState(true)
+  const { data: pricing } = usePricing()
   const set = <K extends keyof ProductInput>(k: K, v: ProductInput[K]) => setF((s) => ({ ...s, [k]: v }))
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
 
+  // Con costo en dólares el precio se calcula (el servidor hace el mismo cálculo al guardar)
+  const margin = f.marginPct ?? pricing?.settings.defaultMarginPct ?? 0
+  const autoPrice = f.costUsd != null && pricing ? salePrice(f.costUsd, margin, pricing.rate) : null
   const data: ProductInput = {
     ...f,
+    price: autoPrice ?? f.price,
     highlights: f.highlights.map((h) => h.trim()).filter(Boolean),
     specs: Object.fromEntries(specRows.filter(([k, v]) => k.trim() && v.trim()).map(([k, v]) => [k.trim(), v.trim()])),
   }
@@ -118,9 +124,24 @@ function ProductForm({ id, initial, rating }: { id?: string; initial: ProductInp
             </div>
           </Card>
 
-          <Card title="Precio e inventario">
+          <Card title="Precio e inventario" hint="Con costo en dólares, el precio en Bs se calcula solo y sigue al tipo de cambio. Sin costo, escribe el precio en Bs. El costo y la ganancia no los ve el cliente.">
+            <div className="mb-3 grid gap-3 rounded-2xl bg-paper p-3 sm:grid-cols-3">
+              <Field label="Costo de compra (USD)" hint="Opcional · privado">
+                <input type="number" min={0} step={0.01} value={f.costUsd ?? ''} placeholder="Ej. 450" onChange={(e) => set('costUsd', e.target.value === '' ? null : Number(e.target.value))} className="input" />
+              </Field>
+              <Field label="Ganancia (%)" hint={f.marginPct == null ? `Vacío = ${pricing?.settings.defaultMarginPct ?? '…'} % por defecto` : 'Solo para este producto'}>
+                <input type="number" min={0} step={0.5} value={f.marginPct ?? ''} disabled={f.costUsd == null} placeholder={pricing ? `${pricing.settings.defaultMarginPct}` : ''} onChange={(e) => set('marginPct', e.target.value === '' ? null : Number(e.target.value))} className="input disabled:opacity-50" />
+              </Field>
+              <div className="text-xs text-ink-soft sm:pt-6">
+                {autoPrice != null && pricing
+                  ? <>{f.costUsd} USD × {rateText(pricing.rate)} + {margin} % = <b className="text-ink">{money(autoPrice)}</b> <Link to="/admin/precios" className="text-brand underline">Tipo de cambio</Link></>
+                  : 'Sin costo: el precio no cambia con el dólar.'}
+              </div>
+            </div>
             <div className="grid gap-3 sm:grid-cols-3">
-              <Field label="Precio (Bs)"><input required type="number" min={0} value={f.price} onChange={(e) => set('price', Number(e.target.value))} className="input" /></Field>
+              <Field label="Precio de venta (Bs)" hint={autoPrice != null ? 'Calculado: termina en 00 o 50' : undefined}>
+                <input required type="number" min={0} value={autoPrice ?? f.price} readOnly={autoPrice != null} onChange={(e) => set('price', Number(e.target.value))} className={cx('input', autoPrice != null && 'bg-brand-soft font-bold')} />
+              </Field>
               <Field label="Precio anterior (tachado)" hint="Opcional, para mostrar descuento">
                 <input type="number" min={0} value={f.compareAtPrice ?? ''} onChange={(e) => set('compareAtPrice', e.target.value ? Number(e.target.value) : null)} className="input" />
               </Field>

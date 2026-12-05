@@ -57,6 +57,7 @@ La versión está en `app/package.json` y `server/package.json` (van iguales). C
 | Techi básico y lo que aprende | `server/src/assistantBasic.ts`, `server/src/techiLearning.ts` |
 | Datos de la tienda (por defecto) | `server/src/settings.ts`, `app/src/config/store.ts` |
 | Importador de laptops | `server/prisma/importar-laptops.ts` |
+| Costo en dólares y tipo de cambio | `server/src/pricing.ts`, `app/src/pages/admin/Pricing.tsx` (/admin/precios) |
 
 ## Decisiones tomadas
 
@@ -64,11 +65,13 @@ La versión está en `app/package.json` y `server/package.json` (van iguales). C
 - **Botón del catálogo:** en la esquina superior derecha, junto al carrito. Con texto desde 1520 px (`min-[95rem]`), solo ícono en pantallas menores.
 - **Ficha técnica:** 12 × 15 cm, girada, arriba o abajo a la derecha de una hoja carta. El cliente solo la ve; imprimir y descargar es del personal. El PDF puede ser de 2 por hoja carta o de 1 por página.
 - **Productos con precio 0** no se pueden publicar.
+- **Precios en dólares (privado):** con `costUsd`, precio Bs = costo × tipo de cambio × (1 + ganancia %), redondeado hacia arriba a 50 (termina en 00 o 50). Tipo de cambio: dólar paralelo de Binance P2P (dolarapi.com, revisado cada hora) o uno manual, nunca menor al mínimo (12,15, el de compra de la tienda). Ganancia por producto o la de por defecto. Costo, ganancia y tipo de cambio nunca van en rutas públicas: el panel usa `adminDTO`.
 - **Importador** (`npm run importar:laptops`): lee `LAPTOPS_SHEET_URL` de `server/.env`. Conserva stock, fotos, textos y visibilidad. `FIXES` guarda correcciones confirmadas por la tienda: no las deshagas. Los textos de gráficas "AMD Radeon … Dedicada" se dejan como están, y los datos de Acer "Ebook Yoga" y de Lenovo V15 Athlon (2 GB) ya fueron verificados.
 
-## Pendiente (al 3 de diciembre de 2026)
+## Pendiente (al 5 de diciembre de 2026)
 
-- Precios, stock y fotos de las 24 laptops importadas: están ocultas, con precio y stock en 0. El importador no lee stock todavía.
-- Decidir si se ocultan las laptops de ejemplo y si "F16 GAMING" es la misma que la laptop N.º 1 de la hoja.
-- Reemplazar reseñas, estadísticas, cupón y promesas de ejemplo por datos reales.
+- La tienda tiene solo las 25 laptops de la hoja (pestaña de productos de la tienda, columnas PRECIO DE COMPRA y PRECIO DE VENTA en dólares). Los productos de ejemplo, sus reseñas y los combos se borraron (copia en `server/backups`).
+- Stock provisional de 10 en cada laptop: falta el stock real. Faltan fotos (solo la TUF Gaming F16 tiene).
+- Las categorías sin productos (tablets, escritorio, etc.) siguen en el menú.
+- Reemplazar estadísticas, cupón y promesas de ejemplo por datos reales.
 - Publicar la tienda en internet. Se habló de Railway (plan gratis); no está preparado. Hasta entonces, los QR de las fichas apuntan a la PC.

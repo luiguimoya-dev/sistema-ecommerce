@@ -1,9 +1,13 @@
 /**
  * Carga las laptops de la hoja de Google (compartida con enlace). Se puede repetir:
  * actualiza especificaciones y precios, pero conserva stock, fotos, textos y visibilidad.
+ * Precios en dólares: PRECIO DE COMPRA (o PRECIO EN DOLARES) es el costo; si hay PRECIO DE VENTA (en dólares), la
+ * ganancia de ese producto es la diferencia. El precio en Bs lo calcula el sistema con el tipo de cambio (/admin/precios).
+ * La columna antigua PRECIO ACTUAL (Bs) también funciona. La columna de la gráfica puede llamarse GPU o TARJETA DE VIDEO.
  * Uso: npm run importar:laptops
  */
 import { PrismaClient } from '@prisma/client'
+import { repriceAll } from '../src/pricing.js'
 
 const URL_HOJA = process.env.LAPTOPS_SHEET_URL ?? ''
 if (!URL_HOJA) throw new Error('Falta LAPTOPS_SHEET_URL en server/.env')
@@ -34,6 +38,7 @@ const NAMES: Record<string, [string, string?]> = {
   'LOQ 15IAX9': ['LOQ', '15IAX9'],
   'DELL Latitude5440': ['Latitude 5440'],
   'HP 15-fc0': ['HP 15', '15-fc0'],
+  'HP 15-fc0275la': ['HP 15', '15-fc0275la'],
   'Acer Aspire AL15-43P': ['Aspire', 'AL15-43P'],
   'VIVOBOOK 15 X1504VAP': ['Vivobook 15', 'X1504VAP'],
   'HP 250R G10': ['HP 250R G10'],
@@ -73,11 +78,13 @@ if (!res.ok || csv.trimStart().startsWith('<')) throw new Error('No se pudo leer
 const rows = parseCsv(csv)
 const head = rows.findIndex((r) => r[0] === 'NRO')
 const col = (name: string) => {
-  const i = rows[head]?.indexOf(name) ?? -1
+  const i = rows[head]?.findIndex((h) => h.trim() === name || (name === 'GPU' && h.trim() === 'TARJETA DE VIDEO')) ?? -1
   if (i < 0) throw new Error('Falta la columna ' + name)
   return i
 }
-const C = Object.fromEntries(['MARCA', 'MODELO', 'PROCESADOR', 'NUCLEOS/HILOS', 'FRECUENCIA BASE / TURBO', 'MEMORIA RAM', 'ALMACENAMIENTO', 'GPU', 'PANTALLA', 'SISTEMA OPERATIVO', 'PRECIO ACTUAL', 'ANTES'].map((k) => [k, col(k)]))
+const C = Object.fromEntries(['MARCA', 'MODELO', 'PROCESADOR', 'NUCLEOS/HILOS', 'FRECUENCIA BASE / TURBO', 'MEMORIA RAM', 'ALMACENAMIENTO', 'GPU', 'PANTALLA', 'SISTEMA OPERATIVO'].map((k) => [k, col(k)]))
+const optional = (...names: string[]) => rows[head]?.findIndex((h) => names.includes(h.trim())) ?? -1
+const USD = optional('PRECIO DE COMPRA', 'PRECIO EN DOLARES'), SALE_USD = optional('PRECIO DE VENTA'), BS = optional('PRECIO ACTUAL'), BEFORE = optional('ANTES')
 const num = (s: string) => Number(s)
 
 const seen = new Set<string>()
@@ -91,7 +98,7 @@ for (const r of rows.slice(head + 1)) {
   const [name, model] = NAMES[v('MODELO')] ?? [v('MODELO')]
   const cpu = v('PROCESADOR').replace(/INTEL CORE/, 'Intel Core').replace(/RYZEN/, 'Ryzen').replace(/ATHLON SILVER/, 'Athlon Silver')
   // "P-core 4/8; E-core 4/4" se suma: 8 núcleos, 12 hilos
-  const pairs = [...v('NUCLEOS/HILOS').matchAll(/(\d+)\/(\d+)/g)]
+  const pairs = [...v('NUCLEOS/HILOS').matchAll(/(\d+)\s*\/\s*(\d+)/g)]
   const cores = pairs.reduce((a, p) => a + num(p[1]), 0), threads = pairs.reduce((a, p) => a + num(p[2]), 0)
   const ram = v('MEMORIA RAM')
   const ramSize = ram.match(/\d+ GB/)?.[0] ?? '', ramType = ram.match(/DDR\d/)?.[0] ?? '', mhz = ram.match(/(\d{4}) ?mhz/i)?.[1]
@@ -119,8 +126,13 @@ for (const r of rows.slice(head + 1)) {
   const slug = slugify([brand, name, model, cpu.replace(/^(intel|amd) /i, '')].join(' '))
   if (seen.has(slug)) throw new Error('Laptop repetida en la hoja: ' + slug)
   seen.add(slug)
-  const price = money(v('PRECIO ACTUAL')), before = money(v('ANTES'))
-  const prices = price ? { price, compareAtPrice: before && before > price ? before : null } : {}
+  const cell = (i: number) => (i < 0 ? '' : r[i]?.trim() ?? '')
+  const dollars = (s: string) => Number(s.replace(/[^\d.,]/g, '').replace(/,(\d{1,2})$/, '.$1').replace(/,/g, ''))
+  const usd = dollars(cell(USD)), saleUsd = SALE_USD < 0 ? 0 : dollars(cell(SALE_USD))
+  const price = money(cell(BS)), before = money(cell(BEFORE))
+  // En dólares: costo (el precio se calcula al final). En Bs: precio directo, como antes
+  // Venta en dólares mayor al costo: esa es la ganancia del producto; si no, se usa la de por defecto
+  const prices = usd > 0 ? { costUsd: usd, marginPct: saleUsd > usd ? (saleUsd / usd - 1) * 100 : null } : price ? { price, compareAtPrice: before && before > price ? before : null } : {}
   const old = await db.product.findUnique({ where: { slug } })
   const base = { specs: JSON.stringify(specs), highlights: JSON.stringify(highlights), ...prices }
   if (old) { await db.product.update({ where: { slug }, data: base }); updated++ }
@@ -135,5 +147,5 @@ for (const r of rows.slice(head + 1)) {
   }
   console.log(old ? '~' : '+', slug, '|', cores + '/' + threads, '|', gpuName, vram?.[1], gpuType, '|', ramSize, ramType, mhz ?? 'SIN MHz', '|', storage, '|', inches, resName, hz)
 }
-console.log(`Creadas: ${created} · Actualizadas: ${updated}`)
+console.log(`Creadas: ${created} · Actualizadas: ${updated} · Precios recalculados con el dólar: ${await repriceAll()}`)
 await db.$disconnect()

@@ -52,6 +52,9 @@ model Product {
   category         Category    @relation(fields: [categoryId], references: [id])
   price            Int // en la moneda de la tienda, sin decimales
   compareAtPrice   Int?
+  // Solo para el panel: costo de compra en dólares y ganancia (%). Con costo, el precio se calcula solo
+  costUsd          Float?
+  marginPct        Float? // vacío = ganancia por defecto de la tienda
   stock            Int         @default(0)
   active           Boolean     @default(true)
   // Agregados de reseñas (se recalculan al aprobar/borrar reseñas) para listar rápido

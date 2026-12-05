@@ -8,9 +8,10 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
  *  - "search":    busca con una lupa con brillo; arriba aparece "?" y luego "!" al encontrar → paso 2, tipo
  *  - "wallet":    abre su billetera, salen monedas "Bs" y las sigue con la mirada → paso 3, presupuesto
  *  - "celebrate": brazos arriba y destellos → final ("te recomiendo los 3 mejores")
+ *  - "carry":     carga una caja de la tienda → categorías que todavía se están llenando
  * Con `moving` vuela inclinado hacia `direction` con propulsores de luz. Solo colores de la paleta.
  */
-export type MiniPose = 'study' | 'search' | 'wallet' | 'celebrate'
+export type MiniPose = 'study' | 'search' | 'wallet' | 'celebrate' | 'carry'
 
 const NAVY = '#0b2d5b'
 const TEAL = '#0094b3'
@@ -52,8 +53,8 @@ export function MiniTechi({ pose, active = false, moving = false, direction = 1,
 
   const loop = (duration: number, delay = 0) => (reduce ? { duration: 0 } : { duration, delay, repeat: Infinity, ease: 'easeInOut' as const })
   const show = moving ? null : pose
-  const happy = gaming || pose === 'celebrate' || (pose === 'search' && found)
-  const eyeY = show === 'study' && !gaming ? 4 : show === 'wallet' ? -2 : 0
+  const happy = gaming || pose === 'celebrate' || pose === 'carry' || (pose === 'search' && found)
+  const eyeY = show === 'study' && !gaming ? 4 : show === 'wallet' ? -2 : show === 'carry' ? 2 : 0
 
   return (
     <motion.svg
@@ -269,6 +270,22 @@ export function MiniTechi({ pose, active = false, moving = false, direction = 1,
               animate={reduce ? {} : { rotate: [0, -20, -20, 0] }} transition={loop(1.8)} style={{ transformBox: 'fill-box', transformOrigin: '0% 0%' }} />
             <circle cx="33" cy="104" r="5.5" fill="#fff" stroke="#cfe0ef" />
             <circle cx="87" cy="104" r="5.5" fill="#fff" stroke="#cfe0ef" />
+          </motion.g>
+        )}
+
+        {/* ===== Carga una caja (sube un poco con cada paso) ===== */}
+        {show === 'carry' && (
+          <motion.g key="carry" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: reduce ? 0 : [0, -2, 0] }} exit={{ opacity: 0, y: 6, transition: { duration: 0.2 } }}
+            transition={{ opacity: { duration: 0.3 }, y: loop(0.45) }}>
+            <rect x="34" y="86" width="52" height="34" rx="4" fill={TEAL} stroke={WHITE} strokeWidth="1.6" />
+            <path d="M34 92 H86" stroke={NAVY} strokeOpacity="0.35" strokeWidth="1.2" />
+            <path d="M34 90 L28 82 H54 L60 90 Z M86 90 L92 82 H66 L60 90 Z" fill={NAVY} stroke={WHITE} strokeWidth="1.3" strokeLinejoin="round" />
+            <rect x="56" y="86" width="8" height="34" fill={CYAN} opacity="0.9" />
+            <rect x="40" y="100" width="12" height="9" rx="1.5" fill={WHITE} opacity="0.9" />
+            <path d="M42.5 103 h7 M42.5 106 h5" stroke={NAVY} strokeWidth="1" strokeLinecap="round" />
+            <path d="M70 108 l3 -4 l3 4 M73 104 v7" stroke={WHITE} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            <circle cx="32" cy="104" r="5.5" fill="#fff" stroke="#cfe0ef" />
+            <circle cx="88" cy="104" r="5.5" fill="#fff" stroke="#cfe0ef" />
           </motion.g>
         )}
 

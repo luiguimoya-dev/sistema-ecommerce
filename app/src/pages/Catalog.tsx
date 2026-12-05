@@ -4,6 +4,7 @@ import { SlidersHorizontal, Search, X } from 'lucide-react'
 import { useBrands, useCategories, useInfiniteProducts } from '../services/catalog'
 import { cx, money } from '../lib/format'
 import { ProductGrid } from '../components/ProductCard'
+import { TechiStocking } from '../components/TechiStocking'
 import { USE_CASES } from '../config/useCases'
 import type { CategoryId, ProductQuery, UseCase } from '../types'
 
@@ -54,6 +55,8 @@ export default function Catalog() {
   }
   const clearAll = () => { setSearch(''); setParams({}, { replace: true }) }
   const activeCount = (query.brands?.length ?? 0) + (query.useCase ? 1 : 0) + (query.maxPrice ? 1 : 0)
+  // Categoría sin productos todavía (no es una búsqueda sin resultados)
+  const comingSoon = !!cat && !isLoading && total === 0 && !query.search && activeCount === 0
 
   const filters = (
     <div className="space-y-8">
@@ -99,7 +102,7 @@ export default function Catalog() {
   return (
     <div className="container-x py-8 sm:py-12">
       <div className="mb-8">
-        <p className="eyebrow mb-2">{isLoading ? 'Cargando…' : `${total} productos`}</p>
+        <p className="eyebrow mb-2">{isLoading ? 'Cargando…' : comingSoon ? 'Muy pronto' : `${total} productos`}</p>
         <h1 className="text-4xl font-extrabold sm:text-5xl">{query.search ? `Resultados para “${query.search}”` : cat?.name ?? 'Todo el catálogo'}</h1>
         {cat && <p className="mt-2 text-ink-soft">{cat.description}</p>}
       </div>
@@ -136,6 +139,8 @@ export default function Catalog() {
               <p className="font-display text-2xl font-bold">No pudimos cargar el catálogo</p>
               <button onClick={() => refetch()} className="btn-primary mt-6">Reintentar</button>
             </div>
+          ) : comingSoon && cat ? (
+            <TechiStocking category={cat.name} />
           ) : items && items.length === 0 ? (
             <div className="rounded-3xl bg-white p-12 text-center">
               <p className="font-display text-2xl font-bold">No encontramos productos</p>

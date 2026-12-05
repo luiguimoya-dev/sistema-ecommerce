@@ -58,6 +58,8 @@ export interface Product {
   images?: string[] // URLs de fotos reales; si no hay, se usa el render ilustrado
   shape?: AccessoryShape // tipo de ilustración para accesorios
   videoUrl?: string // enlace opcional al video del producto
+  costUsd?: number | null // solo en el panel: costo de compra en dólares
+  marginPct?: number | null // solo en el panel: ganancia (%); vacío = la de por defecto
   createdAt: string
 }
 

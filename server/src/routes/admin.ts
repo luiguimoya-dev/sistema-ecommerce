@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify'
-import type { Prisma } from '@prisma/client'
+import type { Prisma, Product as DbProduct } from '@prisma/client'
 import { randomUUID } from 'node:crypto'
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -10,6 +10,7 @@ import { db, parseJson, refreshRating, toProductDTO } from '../db.js'
 import { SHOP } from '../env.js'
 import { setOrderStatus } from '../orders.js'
 import { saveSettings } from '../settings.js'
+import { priceFor, pricingStatus, refreshMarket, repriceAll, savePricing } from '../pricing.js'
 
 // Fecha YYYY-MM-DD en la zona horaria del servidor (configúrala con TZ, ej. TZ=America/La_Paz)
 const localDay = (d: Date) => d.toLocaleDateString('sv')
@@ -22,6 +23,8 @@ const productInput = z.object({
   brand: z.string().trim().min(1).max(60),
   category: z.string().min(1),
   price: z.number().int().min(0),
+  costUsd: z.number().positive().max(1_000_000).nullable().optional(),
+  marginPct: z.number().min(0).max(500).nullable().optional(),
   compareAtPrice: z.number().int().min(0).nullable().optional(),
   stock: z.number().int().min(0),
   active: z.boolean().default(true),
@@ -35,18 +38,29 @@ const productInput = z.object({
   images: z.array(z.string()).max(10).default([]),
   shape: z.enum(['mouse', 'keyboard', 'headset', 'monitor', 'bag']).nullable().optional(),
   videoUrl: z.union([z.literal(''), z.url('El enlace del video no es válido (debe empezar con https://)').max(500)]).nullable().optional(),
-}).refine((p) => p.compareAtPrice == null || p.compareAtPrice > p.price, {
+})
+
+/** Con costo en dólares, el precio lo calcula el sistema (el que mande el navegador no cuenta) */
+async function withPrice(raw: unknown) {
+  const p = productInput.parse(raw)
+  const auto = await priceFor(p.costUsd, p.marginPct)
+  return checkProduct.parse(auto == null ? p : { ...p, price: auto })
+}
+const checkProduct = productInput.refine((p) => p.compareAtPrice == null || p.compareAtPrice > p.price, {
   message: 'El precio anterior (tachado) debe ser mayor que el precio actual; si no hay descuento, déjalo vacío',
   path: ['compareAtPrice'],
 }).refine((p) => !p.active || p.price > 0, { message: 'Ponle precio al producto antes de mostrarlo en la tienda', path: ['price'] })
 
 const toDb = (p: z.infer<typeof productInput>) => ({
-  name: p.name, slug: p.slug, brand: p.brand, categoryId: p.category, price: p.price,
+  name: p.name, slug: p.slug, brand: p.brand, categoryId: p.category, price: p.price, costUsd: p.costUsd ?? null, marginPct: p.costUsd == null ? null : p.marginPct ?? null,
   compareAtPrice: p.compareAtPrice ?? null, stock: p.stock, active: p.active, shortDescription: p.shortDescription,
   badges: JSON.stringify(p.badges), useCases: JSON.stringify(p.useCases), colors: JSON.stringify(p.colors),
   highlights: JSON.stringify(p.highlights), specs: JSON.stringify(p.specs), variants: JSON.stringify(p.variants),
   images: JSON.stringify(p.images), shape: p.shape ?? null, videoUrl: p.videoUrl || null,
 })
+
+/** Producto para el panel: lo de la tienda + costo y ganancia (nunca se envían a la tienda) */
+const adminDTO = (p: DbProduct) => ({ ...toProductDTO(p), costUsd: p.costUsd, marginPct: p.marginPct })
 
 const orderDTO = (o: Prisma.OrderGetPayload<{ include: { items: true } }>) => ({
   ...o,
@@ -145,32 +159,33 @@ export async function adminRoutes(app: FastifyInstance) {
       db.product.count({ where }),
       db.product.findMany({ where, orderBy: { updatedAt: 'desc' }, skip: (q.page - 1) * q.pageSize, take: q.pageSize }),
     ])
-    return { items: rows.map(toProductDTO), total, page: q.page, pageSize: q.pageSize }
+    return { items: rows.map(adminDTO), total, page: q.page, pageSize: q.pageSize }
   })
 
   app.get('/api/admin/products/:id', async (req, reply) => {
     const p = await db.product.findUnique({ where: { id: (req.params as { id: string }).id } })
-    return p ? toProductDTO(p) : reply.code(404).send({ error: 'Producto no encontrado' })
+    return p ? adminDTO(p) : reply.code(404).send({ error: 'Producto no encontrado' })
   })
 
   app.post('/api/admin/products', async (req, reply) => {
-    const p = await db.product.create({ data: toDb(productInput.parse(req.body)) })
-    return reply.code(201).send(toProductDTO(p))
+    const p = await db.product.create({ data: toDb(await withPrice(req.body)) })
+    return reply.code(201).send(adminDTO(p))
   })
 
   app.put('/api/admin/products/:id', async (req) => {
-    const p = await db.product.update({ where: { id: (req.params as { id: string }).id }, data: toDb(productInput.parse(req.body)) })
-    return toProductDTO(p)
+    const p = await db.product.update({ where: { id: (req.params as { id: string }).id }, data: toDb(await withPrice(req.body)) })
+    return adminDTO(p)
   })
 
   // Ajuste rápido de stock / precio / visibilidad desde el listado
   app.patch('/api/admin/products/:id', async (req, reply) => {
     const data = z.object({ stock: z.number().int().min(0).optional(), price: z.number().int().min(0).optional(), active: z.boolean().optional() }).parse(req.body)
     const { id } = req.params as { id: string }
-    const now = await db.product.findUniqueOrThrow({ where: { id }, select: { price: true, active: true } })
+    const now = await db.product.findUniqueOrThrow({ where: { id }, select: { price: true, active: true, costUsd: true } })
+    if (data.price !== undefined && now.costUsd != null) return reply.code(400).send({ error: 'Este producto calcula su precio con el costo en dólares: cambia el costo o la ganancia' })
     if ((data.active ?? now.active) && (data.price ?? now.price) <= 0)
       return reply.code(400).send({ error: 'Ponle precio al producto antes de mostrarlo en la tienda' })
-    return toProductDTO(await db.product.update({ where: { id }, data }))
+    return adminDTO(await db.product.update({ where: { id }, data }))
   })
 
   // Eliminar: si tiene ventas se archiva (para conservar el historial); si no, se borra.
@@ -267,6 +282,16 @@ export async function adminRoutes(app: FastifyInstance) {
 
   /* ---------- Configuración de la tienda (solo ADMIN) ---------- */
   app.put('/api/admin/settings', { onRequest: [app.requireAdmin] }, async (req) => saveSettings(req.body))
+
+  /* ---------- Precios en dólares y tipo de cambio (privado) ---------- */
+  app.get('/api/admin/pricing', async () => pricingStatus())
+  app.put('/api/admin/pricing', { onRequest: [app.requireAdmin] }, async (req) => savePricing(req.body))
+  app.post('/api/admin/pricing/refresh', { onRequest: [app.requireAdmin], config: { rateLimit: { max: 6, timeWindow: '1 minute' } } }, async (_req, reply) => {
+    const market = await refreshMarket()
+    if (!market) return reply.code(502).send({ error: 'No se pudo consultar el dólar paralelo ahora. Intenta en unos minutos o usa el tipo de cambio manual.' })
+    const changed = await repriceAll()
+    return { ...(await pricingStatus()), changed }
+  })
 
   /* ---------- Suscriptores ---------- */
   app.get('/api/admin/subscribers', async () => db.subscriber.findMany({ orderBy: { createdAt: 'desc' } }))

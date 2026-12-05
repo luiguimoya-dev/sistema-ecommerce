@@ -20,6 +20,7 @@ const Dashboard = lazy(() => import('./pages/admin/Dashboard'))
 const AdminProducts = lazy(() => import('./pages/admin/Products'))
 const AdminProductForm = lazy(() => import('./pages/admin/ProductForm'))
 const AdminTechSheets = lazy(() => import('./pages/admin/TechSheets'))
+const AdminPricing = lazy(() => import('./pages/admin/Pricing'))
 const AdminOrders = lazy(() => import('./pages/admin/Orders'))
 const AdminReviews = lazy(() => import('./pages/admin/Reviews').then((m) => ({ default: m.Reviews })))
 const AdminSettings = lazy(() => import('./pages/admin/Settings'))
@@ -53,6 +54,7 @@ const router = createBrowserRouter([
       { path: 'pedidos', element: page(<AdminOrders />) },
       { path: 'productos', element: page(<AdminProducts />) },
       { path: 'productos/:id', element: page(<AdminProductForm />) },
+      { path: 'precios', element: page(<AdminPricing />) },
       { path: 'fichas', element: page(<AdminTechSheets />) },
       { path: 'resenas', element: page(<AdminReviews />) },
       { path: 'suscriptores', element: page(<AdminSubscribers />) },
