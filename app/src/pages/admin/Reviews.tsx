@@ -62,7 +62,7 @@ export function Subscribers() {
         <h1 className="text-3xl font-extrabold">Suscriptores</h1>
         <button onClick={exportCsv} disabled={!data.length} className="btn-ghost"><Download size={16} />Exportar CSV</button>
       </div>
-      <p className="text-sm text-ink-soft">Personas que pidieron el cupón de bienvenida. Exporta la lista para enviarles el cupón y tus campañas (Mailchimp, Brevo, etc.).</p>
+      <p className="text-sm text-ink-soft">Personas que quieren recibir tus ofertas. Exporta la lista para enviarles tus campañas (Mailchimp, Brevo, etc.).</p>
       <div className="overflow-hidden rounded-3xl bg-white">
         {isLoading ? <div className="h-40 animate-pulse" /> : data.length === 0 ? <p className="p-8 text-center text-ink-soft">Aún no hay suscriptores.</p> : (
           <ul className="divide-y divide-line text-sm">

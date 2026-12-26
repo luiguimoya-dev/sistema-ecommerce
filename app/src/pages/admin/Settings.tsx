@@ -139,7 +139,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
         </Card>
       </div>
 
-      <Card title="Mensajes y cifras de confianza" hint="Usa cifras reales de tu negocio: los clientes confían más en datos verificables.">
+      <Card title="Mensajes y cifras de confianza" hint="Usa cifras reales de tu negocio: los clientes confían más en datos verificables. Lo que dejes vacío o en 0 no se muestra.">
         <Field label="Barra de anuncios (uno por línea, máx. 6)">
           <textarea rows={4} value={s.announcements.join('\n')} onChange={(e) => set(['announcements'], e.target.value.split('\n').slice(0, 6))} className="input" />
         </Field>

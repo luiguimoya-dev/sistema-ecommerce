@@ -71,12 +71,11 @@ La versión está en `app/package.json` y `server/package.json` (van iguales). C
 - **Precio oficial de la hoja (8 dic, decisión del usuario):** si la hoja trae PRECIO OFICIAL (Bs), ese es el precio y se borra `costUsd` para que el dólar no lo cambie. La columna sin título que sigue es el precio con descuento (el oficial va tachado); si es más de 10 % menor se ignora y el importador avisa.
 - **Importador** (`npm run importar:laptops`): lee `LAPTOPS_SHEET_URL` de `server/.env` (desde el 8 dic, la pestaña gid 254539442). Conserva stock, fotos, textos y visibilidad. `FIXES` guarda correcciones confirmadas por la tienda: no las deshagas. Los textos de gráficas "AMD Radeon … Dedicada" se dejan como están, y los datos de Acer "Ebook Yoga" y de Lenovo V15 Athlon (2 GB) ya fueron verificados.
 
-## Pendiente (al 7 de diciembre de 2026)
+## Pendiente (al 26 de diciembre de 2026)
 
-- La tienda tiene las 25 laptops reales de la hoja (pestaña de productos de la tienda, columnas PRECIO DE COMPRA y PRECIO DE VENTA en dólares) y, a pedido del usuario (7 dic), de nuevo los 16 productos de ejemplo con sus 48 reseñas y 3 combos. Los ejemplos tienen precio fijo en Bs (sin costo en dólares).
+- La tienda muestra las 25 laptops reales de la hoja y 2 tablets. El 26 dic, a pedido del usuario, se **ocultaron** (no se borraron) los 16 productos de ejemplo (`p1`–`p16`), con sus reseñas, y los 3 combos. No volver a mostrarlos sin que lo pida.
 - Stock provisional de 10 en cada laptop: falta el stock real. Faltan fotos (solo la TUF Gaming F16 tiene).
 - Tablets (8 dic): Sudstar ST-MT17 Pro publicada a Bs 1.450 (falta RAM y almacenamiento). TCL TAB 10L LTE Gen 4 publicada a Bs 2.000. Sus fotos son de la caja, provisionales.
 - Las categorías sin productos (tablets, escritorio, etc.) siguen en el menú.
-- Reemplazar estadísticas, cupón y promesas de ejemplo por datos reales.
+- Cifras, testimonios y cupón de ejemplo ya se quitaron (26 dic). Las cifras reales se llenan en Configuración; vacías o en 0 no se muestran. Falta que el usuario confirme las promesas de la portada (distribuidor autorizado, servicio técnico propio, entrega en 24 h, factura).
 - Publicar la tienda en Railway (plan gratis, elegido el 26 dic): el código está listo (`Dockerfile`, `railway.json`; pasos en README, Producción). Falta que el usuario cree la cuenta, el volume en `/data` y se suban los datos (copia lista en `server/backups/para-railway`). Hasta entonces, los QR de las fichas apuntan a la PC.
-- Antes de compartir el enlace: quitar u ocultar productos y reseñas de ejemplo y las estadísticas inventadas (`stats` en `app/src/config/store.ts`).

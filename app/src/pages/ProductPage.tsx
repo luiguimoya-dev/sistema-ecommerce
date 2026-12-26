@@ -210,15 +210,24 @@ function ProductView({ product, related }: { product: Product; related: Product[
           ) : (
             <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
               <div className="rounded-3xl bg-white p-6">
-                <p className="font-display text-5xl font-bold">{product.rating.toFixed(1)}</p>
-                <Stars rating={product.rating} size={18} className="mt-2" />
-                <p className="mt-1 text-sm text-ink-soft">{product.reviewCount} reseñas</p>
-                <div className="mt-5 space-y-2">
-                  {ratingDist.map(({ s, pct }) => (
-                    <div key={s} className="flex items-center gap-2 text-xs"><span className="w-3">{s}</span><div className="h-2 flex-1 overflow-hidden rounded-full bg-line"><div className="h-full bg-sun" style={{ width: `${pct}%` }} /></div><span className="w-8 text-right text-ink-soft">{pct}%</span></div>
-                  ))}
-                </div>
-                <p className="mt-5 rounded-2xl bg-mint/10 p-3 text-sm font-semibold text-mint">{recommendPct}% lo recomendaría a un amigo</p>
+                {product.reviewCount === 0 ? (
+                  <>
+                    <p className="font-display text-2xl font-bold">Sé la primera persona en opinar</p>
+                    <p className="mt-2 text-sm text-ink-soft">¿Ya tienes este equipo? Cuéntanos cómo te fue y ayuda a otros a elegir.</p>
+                  </>
+                ) : (
+                  <>
+                    <p className="font-display text-5xl font-bold">{product.rating.toFixed(1)}</p>
+                    <Stars rating={product.rating} size={18} className="mt-2" />
+                    <p className="mt-1 text-sm text-ink-soft">{product.reviewCount} reseñas</p>
+                    <div className="mt-5 space-y-2">
+                      {ratingDist.map(({ s, pct }) => (
+                        <div key={s} className="flex items-center gap-2 text-xs"><span className="w-3">{s}</span><div className="h-2 flex-1 overflow-hidden rounded-full bg-line"><div className="h-full bg-sun" style={{ width: `${pct}%` }} /></div><span className="w-8 text-right text-ink-soft">{pct}%</span></div>
+                      ))}
+                    </div>
+                    <p className="mt-5 rounded-2xl bg-mint/10 p-3 text-sm font-semibold text-mint">{recommendPct}% lo recomendaría a un amigo</p>
+                  </>
+                )}
               </div>
               <div className="space-y-4">
                 {product.reviews.map((r, i) => (

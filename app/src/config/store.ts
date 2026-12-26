@@ -48,7 +48,7 @@ const DEFAULTS: StoreSettings = {
   shippingCost: 50,
   warrantyMonths: 12,
   returnDays: 7,
-  stats: { customers: '+12.000', rating: 4.8, reviews: '2.340', yearsInBusiness: 9 },
+  stats: { customers: '', rating: 0, reviews: '', yearsInBusiness: 0 },
   announcements: ['Paga fácil con QR, transferencia o contra entrega'],
   payments: {
     qr: { enabled: true, imageUrl: '', note: '' },

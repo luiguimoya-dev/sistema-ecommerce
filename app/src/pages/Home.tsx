@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'motion/react'
-import { ArrowRight, Sparkles, ShieldCheck, Star, ChevronDown, Gift, Wrench, Users, Award, MessageCircle } from 'lucide-react'
+import { ArrowRight, Sparkles, ShieldCheck, ChevronDown, Gift, Wrench, Users, Award, MessageCircle } from 'lucide-react'
 import { paymentsText, STORE } from '../config/store'
 import { useBrands, useBundles, useCategories, useProducts, useProductsByIds, useSubscribe } from '../services/catalog'
 import { useCart, useLists } from '../store/shop'
@@ -21,10 +21,12 @@ function Hero() {
       <div className="pointer-events-none absolute -bottom-40 -left-20 size-[400px] rounded-full bg-accent/20 blur-3xl" />
       <div className="container-x relative grid items-center gap-10 py-12 lg:grid-cols-2 lg:py-20">
         <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-          <div className="mb-6 inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 shadow-soft">
-            <Stars rating={5} size={13} />
-            <span className="text-xs font-semibold">{STORE.stats.rating}/5 · {STORE.stats.reviews} reseñas verificadas</span>
-          </div>
+          {STORE.stats.rating > 0 && STORE.stats.reviews && (
+            <div className="mb-6 inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 shadow-soft">
+              <Stars rating={STORE.stats.rating} size={13} />
+              <span className="text-xs font-semibold">{STORE.stats.rating}/5 · {STORE.stats.reviews} reseñas</span>
+            </div>
+          )}
           <h1 className="text-[2.6rem] leading-[0.95] font-extrabold sm:text-6xl lg:text-7xl">
             La compu <span className="relative inline-block text-brand">perfecta<svg viewBox="0 0 200 12" className="absolute -bottom-2 left-0 w-full" aria-hidden><path d="M2 9 Q100 -2 198 8" stroke="currentColor" strokeWidth="4" fill="none" strokeLinecap="round" /></svg></span>,
             <br />sin complicaciones.
@@ -37,7 +39,13 @@ function Hero() {
             <Link to="/asesor" className="btn-ghost px-7 py-4 text-base"><Sparkles size={18} className="text-brand" />Encuentra tu equipo en 1 min</Link>
           </div>
           <dl className="mt-10 grid max-w-md grid-cols-3 gap-4">
-            {[[STORE.stats.customers, 'clientes felices'], [`${STORE.warrantyMonths} meses`, 'de garantía'], [`${STORE.stats.yearsInBusiness} años`, 'de experiencia']].map(([v, l]) => (
+            {/* Las cifras vacías o en 0 no se muestran (se llenan en Configuración) */}
+            {[
+              STORE.stats.customers && [STORE.stats.customers, 'clientes felices'],
+              [`${STORE.warrantyMonths} meses`, 'de garantía'],
+              STORE.stats.yearsInBusiness > 0 && [`${STORE.stats.yearsInBusiness} años`, 'de experiencia'],
+              [`${STORE.returnDays} días`, 'para cambios'],
+            ].filter((x): x is string[] => !!x).slice(0, 3).map(([v, l]) => (
               <div key={l}><dt className="font-display text-2xl font-bold">{v}</dt><dd className="text-xs text-ink-soft">{l}</dd></div>
             ))}
           </dl>
@@ -52,9 +60,8 @@ function Hero() {
             <div><p className="text-sm font-bold">Garantía oficial</p><p className="text-xs text-ink-soft">{STORE.warrantyMonths} meses incluidos</p></div>
           </motion.div>
           <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.8 }} className="absolute -right-2 bottom-10 rounded-2xl bg-white p-3 shadow-lift sm:-right-8">
-            <div className="flex items-center gap-1 text-sun">{[1, 2, 3, 4, 5].map((i) => <Star key={i} size={14} className="fill-sun" />)}</div>
-            <p className="mt-1 max-w-[180px] text-xs">“Me asesoraron por WhatsApp y llegó al día siguiente.”</p>
-            <p className="mt-1 text-[11px] font-semibold text-ink-soft">— Carla M., compra verificada</p>
+            <p className="flex items-center gap-2 text-sm font-bold"><MessageCircle size={16} className="text-brand" />Asesoría por WhatsApp</p>
+            <p className="mt-1 max-w-[190px] text-xs text-ink-soft">{STORE.hours}</p>
           </motion.div>
         </motion.div>
       </div>
@@ -101,7 +108,7 @@ function BestSellers() {
   const { data, isLoading } = useProducts(tab === 'all' ? { sort: 'relevance' } : { category: tab, sort: 'rating' }, 8)
   return (
     <section className="container-x py-12">
-      <SectionHeading eyebrow="Lo que todos están comprando" title="Los más vendidos" action={<Link to="/catalogo" className="hidden items-center gap-1 text-sm font-semibold hover:text-brand sm:flex">Ver todo <ArrowRight size={16} /></Link>} />
+      <SectionHeading eyebrow="Elige el tuyo" title="Productos destacados" action={<Link to="/catalogo" className="hidden items-center gap-1 text-sm font-semibold hover:text-brand sm:flex">Ver todo <ArrowRight size={16} /></Link>} />
       <div className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 no-scrollbar">
         {[{ id: 'all' as const, name: 'Todos' }, ...cats].map((c) => (
           <button key={c.id} onClick={() => setTab(c.id)} className={cx('chip shrink-0', tab === c.id && 'chip-on')}>{c.name}</button>
@@ -260,8 +267,8 @@ function WhyUs() {
       <div className="grid gap-10 rounded-[2rem] bg-brand-soft p-8 sm:p-12 lg:grid-cols-[1fr_1.4fr]">
         <div>
           <p className="eyebrow">¿Por qué {STORE.name}?</p>
-          <h2 className="mt-3 text-4xl font-extrabold">Más de {STORE.stats.customers} personas ya confían en nosotros.</h2>
-          <p className="mt-4 text-ink-soft">Llevamos {STORE.stats.yearsInBusiness} años ayudando a estudiantes, profesionales y empresas a elegir la tecnología correcta.</p>
+          <h2 className="mt-3 text-4xl font-extrabold">{STORE.stats.customers ? `Más de ${STORE.stats.customers} personas ya confían en nosotros.` : 'Te ayudamos a elegir bien.'}</h2>
+          <p className="mt-4 text-ink-soft">{STORE.stats.yearsInBusiness > 0 ? `Llevamos ${STORE.stats.yearsInBusiness} años ayudando a` : 'Ayudamos a'} estudiantes, profesionales y empresas a elegir la tecnología correcta.</p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           {REASONS.map(({ icon: Icon, title, text }) => (
@@ -270,34 +277,6 @@ function WhyUs() {
               <p className="font-semibold">{title}</p>
               <p className="mt-1 text-sm text-ink-soft">{text}</p>
             </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  )
-}
-
-const TESTIMONIALS = [
-  { name: 'Valeria S.', role: 'Estudiante de arquitectura', text: 'Me recomendaron una laptop que corre AutoCAD perfecto y estaba dentro de mi presupuesto.' },
-  { name: 'Ing. Roberto C.', role: 'Gerente, Constructora RC', text: 'Equipamos toda la oficina con ellos. Facturación, entrega e instalación impecables.' },
-  { name: 'Diego F.', role: 'Gamer y streamer', text: 'La PC gamer llegó probada y con cables ordenados. Se nota el cariño en el armado.' },
-  { name: 'María José L.', role: 'Contadora', text: 'Mi impresora EcoTank me ahorra un montón. Me explicaron cómo instalarla por videollamada.' },
-  { name: 'Fernando G.', role: 'Diseñador gráfico', text: 'El All in One de 27” es una joya. Precio justo y la garantía me dio total tranquilidad.' },
-]
-
-function Testimonials() {
-  const list = [...TESTIMONIALS, ...TESTIMONIALS]
-  return (
-    <section className="py-12">
-      <div className="container-x"><SectionHeading eyebrow="Reseñas reales" title="Lo que dicen nuestros clientes" /></div>
-      <div className="overflow-hidden">
-        <div className="flex w-max animate-marquee gap-4 hover:[animation-play-state:paused]">
-          {list.map((t, i) => (
-            <figure key={i} className="w-80 shrink-0 rounded-3xl bg-white p-6 shadow-soft">
-              <Stars rating={5} />
-              <blockquote className="mt-3 text-sm leading-relaxed">“{t.text}”</blockquote>
-              <figcaption className="mt-4 text-sm"><b>{t.name}</b><span className="block text-xs text-ink-soft">{t.role} · Compra verificada</span></figcaption>
-            </figure>
           ))}
         </div>
       </div>
@@ -366,16 +345,16 @@ function Newsletter() {
     <section className="container-x py-12">
       <div className="grid items-center gap-6 rounded-[2rem] bg-gradient-to-br from-brand to-accent p-8 text-white sm:p-12 md:grid-cols-2">
         <div>
-          <h2 className="text-3xl font-extrabold sm:text-4xl">Bs 100 de descuento en tu primera compra</h2>
+          <h2 className="text-3xl font-extrabold sm:text-4xl">Entérate primero de nuestras ofertas</h2>
           <p className="mt-2 text-white/80">Suscríbete y recibe ofertas exclusivas, lanzamientos y alertas de stock antes que nadie.</p>
         </div>
         {subscribe.isSuccess ? (
-          <p className="rounded-2xl bg-white/15 p-5 text-center font-semibold">¡Listo! Te enviaremos tu cupón a tu correo 🎉</p>
+          <p className="rounded-2xl bg-white/15 p-5 text-center font-semibold">¡Listo! Te avisaremos de nuestras ofertas 🎉</p>
         ) : (
           <form onSubmit={(e) => { e.preventDefault(); subscribe.mutate(email) }} className="flex flex-col gap-3">
             <div className="flex flex-col gap-3 sm:flex-row">
               <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@correo.com" className="input flex-1 border-transparent text-ink" />
-              <button disabled={subscribe.isPending} className="btn bg-ink text-white hover:bg-ink/80">{subscribe.isPending ? 'Enviando…' : 'Quiero mi cupón'}</button>
+              <button disabled={subscribe.isPending} className="btn bg-ink text-white hover:bg-ink/80">{subscribe.isPending ? 'Enviando…' : 'Suscribirme'}</button>
             </div>
             {subscribe.error && <p className="text-sm font-semibold text-white">{subscribe.error.message}</p>}
           </form>
@@ -395,7 +374,6 @@ export default function Home() {
       <BestSellers />
       <Bundles />
       <WhyUs />
-      <Testimonials />
       <RecentlyViewed />
       <BrandsBar />
       <Faq />

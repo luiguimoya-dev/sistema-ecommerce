@@ -107,7 +107,7 @@ export function ProductCard({ product }: { product: Product }) {
       <div className="flex flex-1 flex-col gap-2 p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
           <span className="text-xs font-semibold uppercase tracking-wider text-ink-soft">{product.brand}</span>
-          <Stars rating={product.rating} count={product.reviewCount} size={12} />
+          {product.reviewCount > 0 && <Stars rating={product.rating} count={product.reviewCount} size={12} />}
         </div>
         <Link to={`/producto/${product.slug}`} className="font-display text-base leading-snug font-semibold hover:text-brand sm:text-lg">{product.name}</Link>
         <p className="line-clamp-1 text-xs text-ink-soft">{product.highlights.slice(0, 2).join(' · ')}</p>

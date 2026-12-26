@@ -5,6 +5,7 @@ import { enabledPayments, PAYMENT_METHODS, paymentsText, STORE } from '../config
 import { cx, money, savePct } from '../lib/format'
 
 export function Stars({ rating, count, size = 14, className }: { rating: number; count?: number; size?: number; className?: string }) {
+  if (count === 0) return <span className={cx('text-xs text-ink-soft', className)}>Sin reseñas aún</span>
   return (
     <div className={cx('flex items-center gap-1.5', className)} aria-label={`${rating} de 5 estrellas`}>
       <div className="flex">
