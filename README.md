@@ -121,7 +121,7 @@ Un solo servicio entrega la API y la tienda (`Dockerfile` y `railway.json`). La 
 disco permanente (*volume*) montado en `/data`: nunca pasan por GitHub.
 
 1. En Railway: **New Project → GitHub Repository** y elige este repositorio.
-2. En el servicio, **Variables**: `JWT_SECRET` con un texto largo y único. Lo demás ya viene en el `Dockerfile`.
+2. No hace falta configurar variables: ya vienen en el `Dockerfile`, y la clave de sesiones se crea sola en el disco.
 3. Agrega un **Volume** con ruta `/data`. Sin él, los datos se pierden en cada actualización.
 4. **Settings → Networking → Generate Domain** para tener el enlace público.
 5. Sube los datos con la CLI de Railway (`tienda.db` y `uploads` a la raíz del volume) y reinicia el servicio.

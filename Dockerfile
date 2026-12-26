@@ -20,5 +20,6 @@ COPY --from=tienda /repo/app/dist /repo/app/dist
 
 # La base y las fotos viven en el disco permanente montado en /data
 ENV NODE_ENV=production TZ=America/La_Paz DATABASE_URL=file:/data/tienda.db UPLOAD_DIR=/data/uploads
-# exec: así el servidor recibe el aviso de apagado y cierra bien la base
-CMD ["sh", "-c", "mkdir -p /data/uploads && npx prisma migrate deploy && exec node dist/index.js"]
+
+COPY server/iniciar.sh ./
+CMD ["sh", "iniciar.sh"]
