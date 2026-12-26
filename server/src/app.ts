@@ -40,6 +40,7 @@ export async function buildApp() {
       root: webDist,
       prefix: '/',
       wildcard: false,
+      index: false, // la portada pasa por renderIndex, para que lleve la vista previa de WhatsApp
       // Archivos con huella (assets/*-hash.js) se guardan 1 año; index.html y el service worker siempre se revisan
       setHeaders: (res, path) => {
         res.header('Cache-Control', /[\\/]assets[\\/]/.test(path) ? 'public, max-age=31536000, immutable' : 'no-cache')

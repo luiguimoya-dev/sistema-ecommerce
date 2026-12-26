@@ -126,7 +126,7 @@ disco permanente (*volume*) montado en `/data`: nunca pasan por GitHub.
 4. **Settings → Networking → Generate Domain** para tener el enlace público.
 5. Sube los datos con la CLI de Railway (`tienda.db` y `uploads` a la raíz del volume) y reinicia el servicio.
 
-Cada `git push` a `main` actualiza la tienda. Los datos de internet y los de la PC son **independientes**: una vez
+Tras un `git push`, actualiza la tienda con `railway redeploy --from-source` (o conecta la app de GitHub de Railway para que sea automático). Los datos de internet y los de la PC son **independientes**: una vez
 publicada, los cambios de productos se hacen en el panel de internet.
 
 ### Multiplataforma
