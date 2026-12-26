@@ -11,6 +11,7 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
     "importar:laptops": "tsx --env-file=.env prisma/importar-laptops.ts",
+    "admin:clave": "tsx --env-file=.env prisma/clave-admin.ts",
     "db:studio": "prisma studio",
     "typecheck": "tsc --noEmit"
   },

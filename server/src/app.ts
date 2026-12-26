@@ -24,7 +24,8 @@ export async function buildApp() {
   // Compresión gzip/brotli: la tienda y la API pesan mucho menos al viajar (el chat en streaming no se comprime)
   await app.register(compress, { global: true, threshold: 1024, encodings: ['br', 'gzip'] })
   await app.register(cors, { origin: env.CORS_ORIGIN.split(',').map((s) => s.trim()), credentials: false })
-  await app.register(rateLimit, { global: false })
+  // Railway pone la IP real del visitante en x-real-ip; así el límite de intentos es por persona
+  await app.register(rateLimit, { global: false, keyGenerator: (req) => String(req.headers['x-real-ip'] ?? req.ip) })
   await app.register(multipart, { limits: { fileSize: 5 * 1024 * 1024, files: 1 } })
   await app.register(authPlugin)
 

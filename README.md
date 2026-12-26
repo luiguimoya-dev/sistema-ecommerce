@@ -115,16 +115,19 @@ Para las vistas previas y el sitemap en producción, define `SITE_URL="https://t
 | POST | `/api/auth/login` | Acceso al panel |
 | * | `/api/admin/...` | Panel (requiere token) |
 
-## Producción
+## Producción (Railway)
 
-1. **Base de datos:** en `server/prisma/schema.prisma` cambia `provider = "sqlite"` por `"postgresql"`, pon
-   la URL de tu PostgreSQL en `DATABASE_URL` (Neon, Supabase, Railway…) y ejecuta `npx prisma migrate deploy`
-   y luego `npm run db:seed`.
-2. **Un solo servidor:** `cd app && npm run build`, luego `cd server && npm run build && npm start`.
-   El servidor entrega la API y la tienda compilada en el mismo dominio.
-3. Define un `JWT_SECRET` largo y único, `CORS_ORIGIN` con tu dominio y `TZ=America/La_Paz` (o la de tu país).
-4. Las imágenes subidas viven en `server/uploads`: en servidores sin disco persistente, migra a S3 /
-   Cloudflare R2 (solo cambia la ruta de subida en `server/src/routes/admin.ts`).
+Un solo servicio entrega la API y la tienda (`Dockerfile` y `railway.json`). La base SQLite y las fotos viven en un
+disco permanente (*volume*) montado en `/data`: nunca pasan por GitHub.
+
+1. En Railway: **New Project → GitHub Repository** y elige este repositorio.
+2. En el servicio, **Variables**: `JWT_SECRET` con un texto largo y único. Lo demás ya viene en el `Dockerfile`.
+3. Agrega un **Volume** con ruta `/data`. Sin él, los datos se pierden en cada actualización.
+4. **Settings → Networking → Generate Domain** para tener el enlace público.
+5. Sube los datos con la CLI de Railway (`tienda.db` y `uploads` a la raíz del volume) y reinicia el servicio.
+
+Cada `git push` a `main` actualiza la tienda. Los datos de internet y los de la PC son **independientes**: una vez
+publicada, los cambios de productos se hacen en el panel de internet.
 
 ### Multiplataforma
 

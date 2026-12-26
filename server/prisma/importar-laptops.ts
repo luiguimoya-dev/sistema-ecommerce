@@ -3,6 +3,9 @@
  * actualiza especificaciones y precios, pero conserva stock, fotos, textos y visibilidad.
  * Precios en dólares: PRECIO DE COMPRA (o PRECIO EN DOLARES) es el costo; si hay PRECIO DE VENTA (en dólares), la
  * ganancia de ese producto es la diferencia. El precio en Bs lo calcula el sistema con el tipo de cambio (/admin/precios).
+ * Si la hoja trae PRECIO OFICIAL (Bs), ese manda: es el precio fijo de la tienda y deja de calcularse con el dólar.
+ * La columna sin título que le sigue es el precio con descuento (el oficial se muestra tachado); si parece un error
+ * de tipeo (más de 10 % menos), se ignora y se avisa.
  * La columna antigua PRECIO ACTUAL (Bs) también funciona. La columna de la gráfica puede llamarse GPU o TARJETA DE VIDEO.
  * Uso: npm run importar:laptops
  */
@@ -85,6 +88,9 @@ const col = (name: string) => {
 const C = Object.fromEntries(['MARCA', 'MODELO', 'PROCESADOR', 'NUCLEOS/HILOS', 'FRECUENCIA BASE / TURBO', 'MEMORIA RAM', 'ALMACENAMIENTO', 'GPU', 'PANTALLA', 'SISTEMA OPERATIVO'].map((k) => [k, col(k)]))
 const optional = (...names: string[]) => rows[head]?.findIndex((h) => names.includes(h.trim())) ?? -1
 const USD = optional('PRECIO DE COMPRA', 'PRECIO EN DOLARES'), SALE_USD = optional('PRECIO DE VENTA'), BS = optional('PRECIO ACTUAL'), BEFORE = optional('ANTES')
+const OFFICIAL = optional('PRECIO OFICIAL')
+const PROMO = OFFICIAL >= 0 && !rows[head][OFFICIAL + 1]?.trim() ? OFFICIAL + 1 : -1
+const warnings: string[] = []
 const num = (s: string) => Number(s)
 
 const seen = new Set<string>()
@@ -132,7 +138,12 @@ for (const r of rows.slice(head + 1)) {
   const price = money(cell(BS)), before = money(cell(BEFORE))
   // En dólares: costo (el precio se calcula al final). En Bs: precio directo, como antes
   // Venta en dólares mayor al costo: esa es la ganancia del producto; si no, se usa la de por defecto
-  const prices = usd > 0 ? { costUsd: usd, marginPct: saleUsd > usd ? (saleUsd / usd - 1) * 100 : null } : price ? { price, compareAtPrice: before && before > price ? before : null } : {}
+  const official = money(cell(OFFICIAL)), promo = money(cell(PROMO))
+  const promoOk = !!(official && promo && promo < official && promo >= official * 0.9)
+  if (official && promo && !promoOk) warnings.push(`${brand} ${name} ${model ?? ''} (${cpu}): descuento ${promo} no cuadra con el oficial ${official}; se usa el oficial`)
+  // Precio oficial de la hoja: fijo en Bs, sin costo en dólares para que el dólar no lo cambie
+  const prices = official ? { price: promoOk ? promo! : official, compareAtPrice: promoOk ? official : null, costUsd: null, marginPct: null }
+    : usd > 0 ?{ costUsd: usd, marginPct: saleUsd > usd ? (saleUsd / usd - 1) * 100 : null } : price ? { price, compareAtPrice: before && before > price ? before : null } : {}
   const old = await db.product.findUnique({ where: { slug } })
   const base = { specs: JSON.stringify(specs), highlights: JSON.stringify(highlights), ...prices }
   if (old) { await db.product.update({ where: { slug }, data: base }); updated++ }
@@ -147,5 +158,6 @@ for (const r of rows.slice(head + 1)) {
   }
   console.log(old ? '~' : '+', slug, '|', cores + '/' + threads, '|', gpuName, vram?.[1], gpuType, '|', ramSize, ramType, mhz ?? 'SIN MHz', '|', storage, '|', inches, resName, hz)
 }
+for (const w of warnings) console.log('OJO:', w)
 console.log(`Creadas: ${created} · Actualizadas: ${updated} · Precios recalculados con el dólar: ${await repriceAll()}`)
 await db.$disconnect()

@@ -81,7 +81,8 @@ function CpuBadge({ name }: { name: string }) {
       </g>
     )
   }
-  if (/intel|core|celeron/.test(n)) {
+  // "Octa-core" / "quad core" son de tablets y celulares, no de Intel
+  if (/intel|core|celeron/.test(n.replace(/(octa|quad|hexa|dual)[- ]?core/g, ''))) {
     return (
       <g>
         <rect x="-76" y="-76" width="152" height="152" rx="12" fill="#0068b5" />

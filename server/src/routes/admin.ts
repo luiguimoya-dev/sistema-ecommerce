@@ -15,7 +15,8 @@ import { priceFor, pricingStatus, refreshMarket, repriceAll, savePricing } from 
 // Fecha YYYY-MM-DD en la zona horaria del servidor (configúrala con TZ, ej. TZ=America/La_Paz)
 const localDay = (d: Date) => d.toLocaleDateString('sv')
 
-export const UPLOAD_DIR = join(process.cwd(), 'uploads')
+/** Fotos subidas. En internet apunta al disco permanente (UPLOAD_DIR) */
+export const UPLOAD_DIR = process.env.UPLOAD_DIR || join(process.cwd(), 'uploads')
 
 const productInput = z.object({
   name: z.string().trim().min(2).max(120),

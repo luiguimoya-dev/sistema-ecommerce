@@ -102,7 +102,7 @@ export default function Catalog() {
   return (
     <div className="container-x py-8 sm:py-12">
       <div className="mb-8">
-        <p className="eyebrow mb-2">{isLoading ? 'Cargando…' : comingSoon ? 'Muy pronto' : `${total} productos`}</p>
+        <p className="eyebrow mb-2">{isLoading ? 'Cargando…' : comingSoon ? 'Muy pronto' : `${total} ${total === 1 ? 'producto' : 'productos'}`}</p>
         <h1 className="text-4xl font-extrabold sm:text-5xl">{query.search ? `Resultados para “${query.search}”` : cat?.name ?? 'Todo el catálogo'}</h1>
         {cat && <p className="mt-2 text-ink-soft">{cat.description}</p>}
       </div>

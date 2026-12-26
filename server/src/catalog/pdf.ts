@@ -386,8 +386,16 @@ async function build(products: CatalogProduct[], cats: Category[], s: StoreSetti
 
   /** Espacio libre: invitación a consultar */
   const invite = (x: number, y: number, cw: number, ch: number) => {
-    doc.roundedRect(x, y, cw, ch, 16).fill(NAVY)
     const cy = y + ch / 2
+    if (ch < 150) {
+      doc.roundedRect(x, y, cw, ch, 12).fill(NAVY)
+      badge('message-circle', x + 30, cy, 16, CYAN, NAVY)
+      text('¿BUSCAS OTRO MODELO?', x + 56, cy - 22, { font: 'head', size: 17, min: 12, color: '#ffffff', w: cw - 70 })
+      pill('Consultar por WhatsApp', x + 56, cy + 2, { bg: CYAN, fg: NAVY, size: 8 })
+      doc.link(x, y, cw, ch, wa(`Hola ${s.name}, busco un producto que no vi en el catálogo`))
+      return
+    }
+    doc.roundedRect(x, y, cw, ch, 16).fill(NAVY)
     badge('message-circle', x + cw / 2, cy - 50, 20, CYAN, NAVY)
     text('¿BUSCAS OTRO MODELO?', x + 16, cy - 20, { font: 'head', size: 22, color: '#ffffff', w: cw - 32, align: 'center' })
     text('Escríbenos y te ayudamos a encontrarlo.', x + 16, cy + 8, { size: 9, color: SKY, w: cw - 32, align: 'center' })
@@ -491,25 +499,39 @@ async function build(products: CatalogProduct[], cats: Category[], s: StoreSetti
   if (hasIndex) {
     newPage()
     header('¿Qué buscas hoy?', 'Toca una sección para ir directo a ella', 'layers')
-    const cols = groups.length > 4 ? 2 : 1, rows = Math.ceil(groups.length / cols), gap = 14
+    const cols = groups.length > 4 ? 2 : 1, rows = Math.ceil(groups.length / cols), gap = rows > 4 ? 10 : 14
     const cw = (CW - gap * (cols - 1)) / cols, ch = Math.min(190, (BODY_BOTTOM - BODY_TOP - gap * (rows - 1)) / rows)
+    // Con muchas secciones los recuadros quedan bajitos: ícono y cantidad en una fila, y el precio en otra
+    const compact = ch < 150
     let start = 3
     for (const [i, g] of groups.entries()) {
-      const x = M + (i % cols) * (cw + gap), y = BODY_TOP + Math.floor(i / cols) * (ch + gap), iw = cw * 0.42
-      doc.roundedRect(x, y + 2.5, cw, ch, 16).fill('#dcebf5')
-      doc.roundedRect(x, y, cw, ch, 16).fill('#ffffff')
-      doc.save().roundedRect(x, y, cw, ch, 16).clip()
+      const x = M + (i % cols) * (cw + gap), y = BODY_TOP + Math.floor(i / cols) * (ch + gap), iw = cw * (compact ? 0.33 : 0.42)
+      const r = compact ? 12 : 16
+      doc.roundedRect(x, y + 2.5, cw, ch, r).fill('#dcebf5')
+      doc.roundedRect(x, y, cw, ch, r).fill('#ffffff')
+      doc.save().roundedRect(x, y, cw, ch, r).clip()
       doc.image(await tileArt(g.items.find(photo) ?? g.items[0], iw, ch), x + cw - iw, y, { width: iw, height: ch })
       doc.restore()
-      doc.roundedRect(x, y, cw, ch, 16).lineWidth(0.8).stroke(LINE)
-      badge(g.icon, x + 30, y + 32, 17, i % 2 ? TEAL : NAVY)
+      doc.roundedRect(x, y, cw, ch, r).lineWidth(0.8).stroke(LINE)
       const tw = cw - iw - 24
-      let cy = y + 56
-      cy += text(g.title.toUpperCase(), x + 14, cy, { font: 'head', size: 21, min: 15, w: tw, lines: 2 })
-      text(`${g.items.length} ${g.items.length === 1 ? 'producto' : 'productos'}`, x + 14, cy + 3, { size: 9, color: INK, w: tw })
-      text('Desde', x + 14, y + ch - 41, { size: 8, color: INK, w: tw })
-      text(money(Math.min(...g.items.map((p) => p.price))), x + 14, y + ch - 33, { font: 'head', size: 20, color: TEAL, w: tw })
-      pill(`Pág. ${start}`, x + cw - 10, y + ch - 24, { bg: NAVY, fg: '#ffffff', size: 7.5, right: true })
+      const count = `${g.items.length} ${g.items.length === 1 ? 'producto' : 'productos'}`
+      if (compact) {
+        const short = ch < 95 // 7 filas o más: todo un poco más arriba
+        const top = short ? 31 : 39
+        badge(g.icon, x + 24, y + (short ? 17 : 23), short ? 9.5 : 11, i % 2 ? TEAL : NAVY)
+        text(count, x + (short ? 39 : 43), y + (short ? 13 : 19), { size: 8.5, color: INK, w: tw - 30 })
+        // El título usa el espacio que queda; los muy largos (computadoras de escritorio para oficina…) van en 3 renglones
+        const long = textW(g.title.toUpperCase(), 'head', 15) > tw * 1.8
+        const lines = long ? 3 : 2, room = ch - top - 6
+        const size = Math.min(long ? 17 : 23, room / (lines * 0.96))
+        text(g.title.toUpperCase(), x + 14, y + top, { font: 'head', size, min: Math.min(size, 11), w: tw, lines })
+      } else {
+        badge(g.icon, x + 30, y + 32, 17, i % 2 ? TEAL : NAVY)
+        let cy = y + 56
+        cy += text(g.title.toUpperCase(), x + 14, cy, { font: 'head', size: 21, min: 15, w: tw, lines: 2 })
+        text(count, x + 14, cy + 3, { size: 9, color: INK, w: tw })
+      }
+      pill(`Pág. ${start}`, x + cw - 10, y + ch - (compact ? 21 : 24), { bg: NAVY, fg: '#ffffff', size: 7.5, right: true })
       doc.goTo(x, y, cw, ch, `sec-${g.key}`)
       start += 1 + g.pages.length
     }
