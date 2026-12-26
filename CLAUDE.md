@@ -59,7 +59,7 @@ La versión está en `app/package.json` y `server/package.json` (van iguales). C
 | Importador de laptops | `server/prisma/importar-laptops.ts` |
 | Costo en dólares y tipo de cambio | `server/src/pricing.ts`, `app/src/pages/admin/Pricing.tsx` (/admin/precios) |
 | Recuperar la clave del panel (la pone igual a `server/.env`) | `server/prisma/clave-admin.ts` (`npm run admin:clave`) |
-| Publicación en internet | `Dockerfile`, `railway.json` |
+| Publicación en internet | `Dockerfile`, `server/iniciar.sh` |
 
 ## Decisiones tomadas
 
@@ -78,4 +78,4 @@ La versión está en `app/package.json` y `server/package.json` (van iguales). C
 - Tablets (8 dic): Sudstar ST-MT17 Pro publicada a Bs 1.450 (falta RAM y almacenamiento). TCL TAB 10L LTE Gen 4 publicada a Bs 2.000. Sus fotos son de la caja, provisionales.
 - Las categorías sin productos (tablets, escritorio, etc.) siguen en el menú.
 - Cifras, testimonios y cupón de ejemplo ya se quitaron (26 dic). Las cifras reales se llenan en Configuración; vacías o en 0 no se muestran. Falta que el usuario confirme las promesas de la portada (distribuidor autorizado, servicio técnico propio, entrega en 24 h, factura).
-- Publicar la tienda en Railway (plan gratis, elegido el 26 dic): el código está listo (`Dockerfile`, `railway.json`; pasos en README, Producción). Falta que el usuario cree la cuenta, el volume en `/data` y se suban los datos (copia lista en `server/backups/para-railway`). Hasta entonces, los QR de las fichas apuntan a la PC.
+- Publicar la tienda en Railway (plan gratis, elegido el 26 dic): el código está listo (`Dockerfile`, `server/iniciar.sh`; pasos en README, Producción). Falta que el usuario cree la cuenta, el volume en `/data` y se suban los datos (copia lista en `server/backups/para-railway`). Hasta entonces, los QR de las fichas apuntan a la PC.

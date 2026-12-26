@@ -117,7 +117,7 @@ Para las vistas previas y el sitemap en producción, define `SITE_URL="https://t
 
 ## Producción (Railway)
 
-Un solo servicio entrega la API y la tienda (`Dockerfile` y `railway.json`). La base SQLite y las fotos viven en un
+Un solo servicio entrega la API y la tienda (`Dockerfile`). La base SQLite y las fotos viven en un
 disco permanente (*volume*) montado en `/data`: nunca pasan por GitHub.
 
 1. En Railway: **New Project → GitHub Repository** y elige este repositorio.
