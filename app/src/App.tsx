@@ -19,6 +19,7 @@ const AdminLogin = lazy(() => import('./pages/admin/AdminLayout').then((m) => ({
 const Dashboard = lazy(() => import('./pages/admin/Dashboard'))
 const AdminProducts = lazy(() => import('./pages/admin/Products'))
 const AdminProductForm = lazy(() => import('./pages/admin/ProductForm'))
+const AdminSheetSync = lazy(() => import('./pages/admin/SheetSync'))
 const AdminTechSheets = lazy(() => import('./pages/admin/TechSheets'))
 const AdminPricing = lazy(() => import('./pages/admin/Pricing'))
 const AdminOrders = lazy(() => import('./pages/admin/Orders'))
@@ -53,6 +54,7 @@ const router = createBrowserRouter([
       { index: true, element: page(<Dashboard />) },
       { path: 'pedidos', element: page(<AdminOrders />) },
       { path: 'productos', element: page(<AdminProducts />) },
+      { path: 'productos/hoja', element: page(<AdminSheetSync />) },
       { path: 'productos/:id', element: page(<AdminProductForm />) },
       { path: 'precios', element: page(<AdminPricing />) },
       { path: 'fichas', element: page(<AdminTechSheets />) },

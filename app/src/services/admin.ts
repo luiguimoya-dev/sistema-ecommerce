@@ -78,7 +78,7 @@ export const useSubscribers = () =>
   useQuery({ queryKey: ['admin', 'subscribers'], queryFn: () => api<{ id: string; email: string; createdAt: string }[]>('/api/admin/subscribers') })
 
 /** Tras cualquier cambio en el panel se refrescan también los datos de la tienda. */
-function useInvalidate() {
+export function useInvalidate() {
   const qc = useQueryClient()
   return () => {
     qc.invalidateQueries({ queryKey: ['admin'] })

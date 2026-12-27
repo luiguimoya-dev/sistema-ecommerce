@@ -56,7 +56,7 @@ La versión está en `app/package.json` y `server/package.json` (van iguales). C
 | Fondo de la ficha | `app/public/ficha/plantilla-12x15.webp` |
 | Techi básico y lo que aprende | `server/src/assistantBasic.ts`, `server/src/techiLearning.ts` |
 | Datos de la tienda (por defecto) | `server/src/settings.ts`, `app/src/config/store.ts` |
-| Importador de laptops | `server/prisma/importar-laptops.ts` |
+| Actualizar laptops desde la hoja | `server/src/sheetImport.ts`, `app/src/pages/admin/SheetSync.tsx` (/admin/productos/hoja); `server/prisma/importar-laptops.ts` hace lo mismo en la base de esta PC |
 | Costo en dólares y tipo de cambio | `server/src/pricing.ts`, `app/src/pages/admin/Pricing.tsx` (/admin/precios) |
 | Cambiar la clave del panel si se olvidó | `server/src/clave.ts` (consola de Railway: `node dist/clave.js`; en la PC: `npm run admin:clave`). La escribe el usuario, nunca Claude |
 | Publicación en internet | `Dockerfile`, `server/iniciar.sh` |
@@ -74,11 +74,12 @@ La versión está en `app/package.json` y `server/package.json` (van iguales). C
 ## Pendiente (al 26 de diciembre de 2026)
 
 - La tienda muestra las 25 laptops reales de la hoja y 2 tablets. El 26 dic, a pedido del usuario, se **ocultaron** (no se borraron) los 16 productos de ejemplo (`p1`–`p16`), con sus reseñas, y los 3 combos. No volver a mostrarlos sin que lo pida.
+- La hoja tiene dos columnas «PRECIO OFICIAL» (B, nueva y sin descuento; R, la de los precios actuales). El panel pregunta cuál usar: falta que el usuario decida.
 - Stock provisional de 10 en cada laptop: falta el stock real. Faltan fotos (solo la TUF Gaming F16 tiene).
 - Tablets (8 dic): Sudstar ST-MT17 Pro publicada a Bs 1.450 (falta RAM y almacenamiento). TCL TAB 10L LTE Gen 4 publicada a Bs 2.000. Sus fotos son de la caja, provisionales.
 - Las categorías sin productos (tablets, escritorio, etc.) siguen en el menú.
 - Cifras, testimonios y cupón de ejemplo ya se quitaron (26 dic). Las cifras reales se llenan en Configuración; vacías o en 0 no se muestran. Falta que el usuario confirme las promesas de la portada (distribuidor autorizado, servicio técnico propio, entrega en 24 h, factura).
 - **Tienda publicada (26 dic):** https://sistema-ecommerce-production.up.railway.app (Railway, proyecto «sweet-passion», servicio `sistema-ecommerce`, disco en `/data`). El proyecto «patient-mercy» de esa cuenta es otra página del usuario: no tocarlo.
-- **Los datos de internet son los que valen.** La base de esta PC quedó como copia de pruebas: no volver a subirla encima (borraría pedidos y cambios). El importador de laptops solo cambia la base local; falta resolver cómo actualizar precios en internet desde la hoja.
+- **Los datos de internet son los que valen.** La base de esta PC quedó como copia de pruebas: no volver a subirla encima (borraría pedidos y cambios). `npm run importar:laptops` solo cambia la base local. En internet se actualiza desde el panel: Productos → «Actualizar desde la hoja» (muestra los cambios, se elige cuáles aplicar y antes guarda `antes-de-la-hoja.db` junto a la base). El enlace de la hoja se guarda en la base, nunca en el código.
 - Un `git push` no actualiza la tienda solo (se conectó como repositorio público). Tras el push: `railway redeploy --from-source` con el proyecto y servicio de arriba.
 - La prueba de Railway termina cerca del 25 de enero de 2027: hay que pasar al plan Free (1 proyecto y 1 disco en total, y la cuenta tiene dos) o al de $5.

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Plus, Search, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Plus, RefreshCw, Search, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useAdminProducts, usePatchProduct } from '../../services/admin'
 import { useCategories } from '../../services/catalog'
 import { cx, money } from '../../lib/format'
@@ -19,7 +19,10 @@ export default function Products() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-extrabold">Productos</h1>
-        <Link to="/admin/productos/nuevo" className="btn-brand"><Plus size={16} />Nuevo producto</Link>
+        <div className="flex flex-wrap gap-2">
+          <Link to="/admin/productos/hoja" className="btn-ghost"><RefreshCw size={16} />Actualizar desde la hoja</Link>
+          <Link to="/admin/productos/nuevo" className="btn-brand"><Plus size={16} />Nuevo producto</Link>
+        </div>
       </div>
       <div className="flex flex-wrap gap-2">
         <label className="relative w-full sm:w-72">

@@ -11,6 +11,7 @@ import { SHOP } from '../env.js'
 import { setOrderStatus } from '../orders.js'
 import { saveSettings } from '../settings.js'
 import { priceFor, pricingStatus, refreshMarket, repriceAll, savePricing } from '../pricing.js'
+import { applySheet, getSheetLink, previewSheet, saveSheetLink } from '../sheetImport.js'
 
 // Fecha YYYY-MM-DD en la zona horaria del servidor (configúrala con TZ, ej. TZ=America/La_Paz)
 const localDay = (d: Date) => d.toLocaleDateString('sv')
@@ -293,6 +294,13 @@ export async function adminRoutes(app: FastifyInstance) {
     const changed = await repriceAll()
     return { ...(await pricingStatus()), changed }
   })
+
+  /* ---------- Laptops desde la hoja de Google (solo ADMIN) ---------- */
+  const sheetLimit = { rateLimit: { max: 15, timeWindow: '1 minute' } }
+  app.get('/api/admin/sheet', { onRequest: [app.requireAdmin] }, async () => ({ link: await getSheetLink() }))
+  app.put('/api/admin/sheet', { onRequest: [app.requireAdmin] }, async (req) => saveSheetLink(req.body))
+  app.post('/api/admin/sheet/preview', { onRequest: [app.requireAdmin], config: sheetLimit }, async (req) => previewSheet(req.body))
+  app.post('/api/admin/sheet/apply', { onRequest: [app.requireAdmin], config: sheetLimit }, async (req) => applySheet(req.body))
 
   /* ---------- Suscriptores ---------- */
   app.get('/api/admin/subscribers', async () => db.subscriber.findMany({ orderBy: { createdAt: 'desc' } }))
