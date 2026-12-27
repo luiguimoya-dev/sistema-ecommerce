@@ -58,7 +58,7 @@ La versión está en `app/package.json` y `server/package.json` (van iguales). C
 | Datos de la tienda (por defecto) | `server/src/settings.ts`, `app/src/config/store.ts` |
 | Importador de laptops | `server/prisma/importar-laptops.ts` |
 | Costo en dólares y tipo de cambio | `server/src/pricing.ts`, `app/src/pages/admin/Pricing.tsx` (/admin/precios) |
-| Recuperar la clave del panel (la pone igual a `server/.env`) | `server/prisma/clave-admin.ts` (`npm run admin:clave`) |
+| Cambiar la clave del panel si se olvidó | `server/src/clave.ts` (consola de Railway: `node dist/clave.js`; en la PC: `npm run admin:clave`). La escribe el usuario, nunca Claude |
 | Publicación en internet | `Dockerfile`, `server/iniciar.sh` |
 
 ## Decisiones tomadas
