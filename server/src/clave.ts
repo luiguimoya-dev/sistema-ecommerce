@@ -9,13 +9,18 @@ import { db } from './db.js'
 
 const rl = createInterface({ input: process.stdin, output: process.stdout, terminal: true })
 const lines = rl[Symbol.asyncIterator]()
-// La contraseña no se muestra al escribirla
-;(rl as unknown as { _writeToOutput: (s: string) => void })._writeToOutput = () => {}
+let label = ''
+// En lugar de la contraseña se ve un asterisco por cada letra
+;(rl as unknown as { _writeToOutput: (s: string) => void })._writeToOutput = (s) => {
+  if (!s.includes('\n')) process.stdout.write(`\r\x1b[2K${label}${'*'.repeat(rl.line.length)}`)
+}
 
 async function ask(text: string) {
+  label = text
   process.stdout.write(text)
-  const { value } = await lines.next()
+  const { value, done } = await lines.next()
   process.stdout.write('\n')
+  if (done) throw new Error('Cancelado: la contraseña no se cambió.')
   return String(value ?? '').trim()
 }
 
@@ -23,9 +28,14 @@ try {
   const user = await db.user.findFirst({ where: { role: 'ADMIN' }, orderBy: { createdAt: 'asc' } })
   if (!user) throw new Error('No hay ningún administrador en la base')
   console.log(`Tu usuario es: ${user.username ?? user.email}`)
-  const next = await ask('Escribe la contraseña nueva (no se verá) y presiona Enter: ')
-  if (next.length < 10) throw new Error('No se cambió: debe tener al menos 10 caracteres. Vuelve a intentarlo.')
-  if ((await ask('Escríbela otra vez y presiona Enter: ')) !== next) throw new Error('No se cambió: las dos no son iguales. Vuelve a intentarlo.')
+  console.log('Escribe una contraseña nueva de 10 letras o más y presiona Enter.')
+  let next = ''
+  while (!next) {
+    const first = await ask('Contraseña nueva: ')
+    if (first.length < 10) console.log(`Muy corta: tiene ${first.length} y necesita 10 o más. Intenta otra vez.`)
+    else if ((await ask('Repítela: ')) !== first) console.log('No son iguales. Empecemos de nuevo.')
+    else next = first
+  }
   await db.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash(next, 10) } })
   console.log('LISTO: ya puedes entrar al panel con tu contraseña nueva.')
 } catch (e) {
