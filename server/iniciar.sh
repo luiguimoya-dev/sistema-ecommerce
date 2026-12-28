@@ -12,5 +12,9 @@ if [ -z "$JWT_SECRET" ]; then
   JWT_SECRET=$(cat /data/.jwt)
   export JWT_SECRET
 fi
+# Si la base va a cambiar de forma, antes se guarda una copia al lado. Si la copia falla, no se sigue
+if [ -s /data/tienda.db ] && ! npx prisma migrate status >/dev/null 2>&1; then
+  node copia.mjs /data/tienda.db "/data/antes-de-actualizar-$(date +%Y%m%d-%H%M%S).db"
+fi
 npx prisma migrate deploy
 exec node dist/index.js

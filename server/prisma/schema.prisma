@@ -14,6 +14,7 @@ datasource db {
 enum Role {
   ADMIN
   STAFF
+  VENDEDOR // solo entra a la app del cotizador, nunca al panel
 }
 
 enum OrderStatus {
@@ -31,7 +32,11 @@ model User {
   name         String
   passwordHash String
   role         Role     @default(STAFF)
+  active       Boolean  @default(true) // apagado = no puede entrar
+  sessions     Int      @default(0) // al subir, se cierran todas sus sesiones
+  lastSeenAt   DateTime? // última vez que la app se conectó
   createdAt    DateTime @default(now())
+  quotes       Quote[]
 }
 
 model Category {
@@ -153,6 +158,80 @@ model Subscriber {
   id        String   @id @default(cuid())
   email     String   @unique
   createdAt DateTime @default(now())
+}
+
+// ===== Cotizador (app móvil) =====
+
+/// Partes sueltas de PC. Mismos ids y tipos que la app (cpu, placa, ram…)
+model PcComponent {
+  id       String    @id @default(uuid())
+  type     String
+  name     String
+  detail   String    @default("")
+  price    Int? // vacío = la app lo pregunta al cotizar
+  socket   String? // para avisar incompatibilidades
+  ramType  String?
+  image    String? // foto subida en el panel; sin ella la app usa la suya
+  editedAt DateTime? // vacío = todavía como vino de fábrica
+}
+
+/// Equipos base: un precio por todo el conjunto
+model PcBuild {
+  id             String    @id @default(uuid())
+  name           String
+  price          Int
+  warrantyMonths Int       @default(36)
+  partIds        String    @default("[]")
+  sortOrder      Int       @default(0)
+  editedAt       DateTime?
+}
+
+/// Catálogo de programas que va al final del PDF
+model PcProgram {
+  id          String    @id @default(uuid())
+  name        String
+  category    String
+  description String
+  sortOrder   Int       @default(0)
+  active      Boolean   @default(true)
+  editedAt    DateTime?
+}
+
+model Quote {
+  id              String    @id // lo crea la app (UUID)
+  number          Int       @unique // COT-00012
+  type            String // escritorio | laptop (productos de la tienda)
+  status          String // borrador | enviada | aceptada | rechazada
+  sellerId        String?
+  seller          User?     @relation(fields: [sellerId], references: [id], onDelete: SetNull)
+  sellerName      String    @default("")
+  storeName       String    @default("") // tienda o sucursal desde la que se cotizó
+  customerName    String    @default("")
+  phone           String    @default("")
+  buildName       String    @default("")
+  basePrice       Int       @default(0)
+  quantity        Int       @default(1)
+  discount        Int       @default(0)
+  total           Int
+  validDays       Int       @default(7)
+  warrantyMonths  Int
+  showPrices      Boolean   @default(false)
+  includePrograms Boolean   @default(false)
+  notes           String    @default("")
+  items           String    @default("[]")
+  createdAt       DateTime
+  updatedAt       DateTime // hora del último cambio, venga de la app o del panel
+  deletedAt       DateTime?
+  rev             Int // orden de los cambios: la app pide solo lo posterior a lo que ya tiene
+
+  @@index([rev])
+  @@index([sellerId])
+}
+
+/// Contadores: número de cotización, orden de cambios y versión de la lista de precios
+model Counter {
+  id    String @id
+  value Int    @default(0)
 }
 
 /// Preguntas que Techi (modo gratuito) no entendió: el administrador las responde desde el panel

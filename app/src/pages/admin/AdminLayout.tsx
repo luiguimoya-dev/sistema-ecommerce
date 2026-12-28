@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { DollarSign, FileText, LayoutDashboard, Package, ShoppingCart, MessageSquareText, Mail, LogOut, Store, KeyRound, X, Settings, BellRing, Bot } from 'lucide-react'
+import { DollarSign, FileText, LayoutDashboard, Package, ShoppingCart, MessageSquareText, Mail, LogOut, Store, KeyRound, X, Settings, BellRing, Bot, ClipboardList, Cpu, Smartphone } from 'lucide-react'
 import { Logo } from '../../components/Brand'
 import { useAdmin } from '../../store/admin'
 import { changePassword, changeUsername, useStats } from '../../services/admin'
@@ -9,12 +9,15 @@ import { cx } from '../../lib/format'
 const NAV = [
   { to: '/admin', label: 'Panel', icon: LayoutDashboard, end: true },
   { to: '/admin/pedidos', label: 'Pedidos', icon: ShoppingCart },
+  { to: '/admin/cotizaciones', label: 'Cotizaciones', icon: ClipboardList },
   { to: '/admin/productos', label: 'Productos', icon: Package },
   { to: '/admin/precios', label: 'Precios y dólar', icon: DollarSign },
+  { to: '/admin/precios-pc', label: 'Precios de PC', icon: Cpu },
   { to: '/admin/fichas', label: 'Fichas técnicas', icon: FileText },
   { to: '/admin/resenas', label: 'Reseñas', icon: MessageSquareText },
   { to: '/admin/suscriptores', label: 'Suscriptores', icon: Mail },
   { to: '/admin/techi', label: 'Techi', icon: Bot },
+  { to: '/admin/app', label: 'App y vendedores', icon: Smartphone },
   { to: '/admin/configuracion', label: 'Configuración', icon: Settings },
 ]
 
@@ -54,7 +57,7 @@ export function AdminLayout() {
 }
 
 function PasswordDialog({ onClose }: { onClose: () => void }) {
-  const { user, setUsername } = useAdmin()
+  const { user, setUsername, setToken } = useAdmin()
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [userMsg, setUserMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const submit = async (e: FormEvent<HTMLFormElement>) => {
@@ -62,8 +65,8 @@ function PasswordDialog({ onClose }: { onClose: () => void }) {
     const f = new FormData(e.currentTarget)
     if (f.get('next') !== f.get('repeat')) return setMsg({ ok: false, text: 'Las contraseñas nuevas no coinciden' })
     try {
-      await changePassword(String(f.get('current')), String(f.get('next')))
-      setMsg({ ok: true, text: 'Contraseña actualizada' })
+      setToken((await changePassword(String(f.get('current')), String(f.get('next')))).token)
+      setMsg({ ok: true, text: 'Contraseña actualizada. En tus otros equipos y en la app hay que volver a entrar.' })
     } catch (err) {
       setMsg({ ok: false, text: (err as Error).message })
     }

@@ -36,7 +36,7 @@ try {
     else if ((await ask('Repítela: ')) !== first) console.log('No son iguales. Empecemos de nuevo.')
     else next = first
   }
-  await db.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash(next, 10) } })
+  await db.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash(next, 10), sessions: { increment: 1 } } })
   console.log('LISTO: ya puedes entrar al panel con tu contraseña nueva.')
 } catch (e) {
   console.log((e as Error).message)

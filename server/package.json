@@ -13,7 +13,8 @@
     "importar:laptops": "tsx --env-file=.env prisma/importar-laptops.ts",
     "admin:clave": "tsx --env-file=.env src/clave.ts",
     "db:studio": "prisma studio",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test test/cotizador.test.ts"
   },
   "keywords": [],
   "author": "",

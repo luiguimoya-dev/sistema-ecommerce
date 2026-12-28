@@ -25,6 +25,9 @@ const AdminPricing = lazy(() => import('./pages/admin/Pricing'))
 const AdminOrders = lazy(() => import('./pages/admin/Orders'))
 const AdminReviews = lazy(() => import('./pages/admin/Reviews').then((m) => ({ default: m.Reviews })))
 const AdminSettings = lazy(() => import('./pages/admin/Settings'))
+const AdminQuotes = lazy(() => import('./pages/admin/Quotes'))
+const AdminPcPrices = lazy(() => import('./pages/admin/PcPrices'))
+const AdminAppSellers = lazy(() => import('./pages/admin/AppSellers'))
 const AdminTechi = lazy(() => import('./pages/admin/Techi'))
 const AdminSubscribers = lazy(() => import('./pages/admin/Reviews').then((m) => ({ default: m.Subscribers })))
 
@@ -53,6 +56,9 @@ const router = createBrowserRouter([
     children: [
       { index: true, element: page(<Dashboard />) },
       { path: 'pedidos', element: page(<AdminOrders />) },
+      { path: 'cotizaciones', element: page(<AdminQuotes />) },
+      { path: 'precios-pc', element: page(<AdminPcPrices />) },
+      { path: 'app', element: page(<AdminAppSellers />) },
       { path: 'productos', element: page(<AdminProducts />) },
       { path: 'productos/hoja', element: page(<AdminSheetSync />) },
       { path: 'productos/:id', element: page(<AdminProductForm />) },

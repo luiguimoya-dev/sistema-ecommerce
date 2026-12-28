@@ -21,5 +21,5 @@ COPY --from=tienda /repo/app/dist /repo/app/dist
 # La base y las fotos viven en el disco permanente montado en /data
 ENV NODE_ENV=production TZ=America/La_Paz DATABASE_URL=file:/data/tienda.db UPLOAD_DIR=/data/uploads
 
-COPY server/iniciar.sh ./
+COPY server/iniciar.sh server/copia.mjs ./
 CMD ["sh", "iniciar.sh"]

@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify'
-import type { Prisma, Product as DbProduct } from '@prisma/client'
+import type { Prisma, Product as DbProduct, User } from '@prisma/client'
 import { randomUUID } from 'node:crypto'
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -71,15 +71,24 @@ const orderDTO = (o: Prisma.OrderGetPayload<{ include: { items: true } }>) => ({
 
 const page = z.object({ page: z.coerce.number().int().min(1).default(1), pageSize: z.coerce.number().int().min(1).max(100).default(20) })
 
+/** Usuario activo con esa contraseña, o null */
+export async function checkLogin(login: string, password: string) {
+  const user = await db.user.findFirst({ where: { active: true, OR: [{ username: login }, { email: login }] } })
+  return user && (await bcrypt.compare(password, user.passwordHash)) ? user : null
+}
+
+const tokenUser = (u: User) => ({ sub: u.id, email: u.email, username: u.username ?? undefined, name: u.name, role: u.role, sv: u.sessions })
+
 export async function authRoutes(app: FastifyInstance) {
   app.post('/api/auth/login', { config: { rateLimit: { max: 10, timeWindow: '15 minutes' } } }, async (req, reply) => {
     // Se entra con usuario y contraseña (el correo también se acepta por compatibilidad)
     const body = z.object({ usuario: z.string().trim().toLowerCase().optional(), email: z.string().trim().toLowerCase().optional(), password: z.string().min(1, 'Escribe tu contraseña') }).parse(req.body)
     const login = body.usuario || body.email
     if (!login) return reply.code(400).send({ error: 'Escribe tu usuario' })
-    const user = await db.user.findFirst({ where: { OR: [{ username: login }, { email: login }] } })
-    if (!user || !(await bcrypt.compare(body.password, user.passwordHash))) return reply.code(401).send({ error: 'Usuario o contraseña incorrectos' })
-    const payload = { sub: user.id, email: user.email, username: user.username ?? undefined, name: user.name, role: user.role }
+    const user = await checkLogin(login, body.password)
+    if (!user) return reply.code(401).send({ error: 'Usuario o contraseña incorrectos' })
+    if (user.role === 'VENDEDOR') return reply.code(403).send({ error: 'Tu usuario es para la app del cotizador, no para el panel' })
+    const payload = tokenUser(user)
     return { token: app.jwt.sign(payload), user: payload }
   })
 
@@ -103,8 +112,9 @@ export async function authRoutes(app: FastifyInstance) {
     const { current, next } = z.object({ current: z.string(), next: z.string().min(10, 'La nueva contraseña debe tener al menos 10 caracteres') }).parse(req.body)
     const user = await db.user.findUnique({ where: { id: req.user.sub } })
     if (!user || !(await bcrypt.compare(current, user.passwordHash))) return reply.code(400).send({ error: 'La contraseña actual no es correcta' })
-    await db.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash(next, 10) } })
-    return { ok: true }
+    // Cierra las demás sesiones (otras computadoras y la app); esta sigue con un pase nuevo
+    const updated = await db.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash(next, 10), sessions: { increment: 1 } } })
+    return { ok: true, token: app.jwt.sign(tokenUser(updated)) }
   })
 }
 

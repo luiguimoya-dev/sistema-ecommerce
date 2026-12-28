@@ -9,6 +9,7 @@ interface AdminState {
   user: AdminUser | null
   login: (usuario: string, password: string) => Promise<void>
   setUsername: (username: string) => void
+  setToken: (token: string) => void
   logout: () => void
 }
 
@@ -24,6 +25,10 @@ export const useAdmin = create<AdminState>()(
         set({ token: res.token, user: res.user })
       },
       setUsername: (username) => set((st) => (st.user ? { user: { ...st.user, username } } : st)),
+      setToken: (token) => {
+        setAuthToken(token)
+        set({ token })
+      },
       logout: () => {
         setAuthToken(null)
         set({ token: null, user: null })

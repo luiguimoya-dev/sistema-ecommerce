@@ -10,3 +10,5 @@ server/backups/
 server/uploads/*
 !server/uploads/.gitkeep
 .claude/settings.local.json
+# Versión web del cotizador (Apple): todavía no se publica
+app/public/cotizador/

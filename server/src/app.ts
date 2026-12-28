@@ -16,6 +16,8 @@ import { assistantRoutes } from './assistant.js'
 import { renderIndex, seoRoutes } from './seo.js'
 import { techiAdminRoutes } from './techiLearning.js'
 import { catalogRoutes } from './catalog/pdf.js'
+import { cotizadorAdminRoutes } from './cotizador/panel.js'
+import { cotizadorAppRoutes } from './cotizador/app.js'
 import { adminRoutes, authRoutes, UPLOAD_DIR } from './routes/admin.js'
 
 export async function buildApp() {
@@ -43,9 +45,14 @@ export async function buildApp() {
       index: false, // la portada pasa por renderIndex, para que lleve la vista previa de WhatsApp
       // Archivos con huella (assets/*-hash.js) se guardan 1 año; index.html y el service worker siempre se revisan
       setHeaders: (res, path) => {
-        res.header('Cache-Control', /[\\/]assets[\\/]/.test(path) ? 'public, max-age=31536000, immutable' : 'no-cache')
+        res.header('Cache-Control', /dist[\\/]assets[\\/]/.test(path) ? 'public, max-age=31536000, immutable' : 'no-cache')
       },
     })
+    // El cotizador en versión web (iPhone, iPad, Mac): sus archivos los sirve el bloque de arriba
+    if (existsSync(join(webDist, 'cotizador', 'index.html'))) {
+      app.get('/cotizador', (_req, reply) => reply.redirect('/cotizador/'))
+      app.get('/cotizador/', (_req, reply) => reply.header('Cache-Control', 'no-cache').sendFile('cotizador/index.html'))
+    }
     app.setNotFoundHandler((req, reply) =>
       req.url.startsWith('/api/')
         ? reply.code(404).send({ error: 'Ruta no encontrada' })
@@ -74,5 +81,7 @@ export async function buildApp() {
   await app.register(authRoutes)
   await app.register(adminRoutes)
   await app.register(techiAdminRoutes)
+  await app.register(cotizadorAdminRoutes)
+  await app.register(cotizadorAppRoutes)
   return app
 }

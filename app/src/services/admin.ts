@@ -131,7 +131,7 @@ export const uploadImage = async (file: File, opts: { exact?: boolean } = {}) =>
   return api<{ url: string; bytes: number; originalBytes: number }>(`/api/admin/uploads${opts.exact ? '?exacto=1' : ''}`, { method: 'POST', body })
 }
 
-export const changePassword = (current: string, next: string) => api('/api/auth/password', { method: 'POST', json: { current, next } })
+export const changePassword = (current: string, next: string) => api<{ ok: true; token: string }>('/api/auth/password', { method: 'POST', json: { current, next } })
 export const changeUsername = (current: string, username: string) => api<{ ok: true; username: string }>('/api/auth/username', { method: 'POST', json: { current, username } })
 
 export const ORDER_STATUS: Record<OrderStatus, { label: string; tone: string }> = {
