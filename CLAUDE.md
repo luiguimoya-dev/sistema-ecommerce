@@ -56,7 +56,7 @@ La versión está en `app/package.json` y `server/package.json` (van iguales). C
 | Fondo de la ficha | `app/public/ficha/plantilla-12x15.webp` |
 | Techi básico y lo que aprende | `server/src/assistantBasic.ts`, `server/src/techiLearning.ts` |
 | Datos de la tienda (por defecto) | `server/src/settings.ts`, `app/src/config/store.ts` |
-| Actualizar laptops desde la hoja | `server/src/sheetImport.ts`, `app/src/pages/admin/SheetSync.tsx` (/admin/productos/hoja); `server/prisma/importar-laptops.ts` hace lo mismo en la base de esta PC |
+| Actualizar desde la hoja: laptops, impresoras (IMPRESORAS), monitores y gabinetes (PC ESCRITORIO) | `server/src/sheetImport.ts`, `app/src/pages/admin/SheetSync.tsx` (/admin/productos/hoja); `server/prisma/importar-laptops.ts` hace lo mismo en la base de esta PC |
 | Costo en dólares y tipo de cambio | `server/src/pricing.ts`, `app/src/pages/admin/Pricing.tsx` (/admin/precios) |
 | Cambiar la clave del panel si se olvidó | `server/src/clave.ts` (consola de Railway: `node dist/clave.js`; en la PC: `npm run admin:clave`). La escribe el usuario, nunca Claude |
 | Publicación en internet | `Dockerfile`, `server/iniciar.sh` |
@@ -74,7 +74,7 @@ La versión está en `app/package.json` y `server/package.json` (van iguales). C
 ## Pendiente (al 26 de diciembre de 2026)
 
 - La tienda muestra las 25 laptops reales de la hoja y 2 tablets. El 26 dic, a pedido del usuario, se **ocultaron** (no se borraron) los 16 productos de ejemplo (`p1`–`p16`), con sus reseñas, y los 3 combos. No volver a mostrarlos sin que lo pida.
-- La hoja tiene dos columnas «PRECIO OFICIAL» (B, nueva y sin descuento; R, la de los precios actuales). El panel pregunta cuál usar: falta que el usuario decida.
+- La hoja ya tiene una sola columna «PRECIO OFICIAL» (28 dic). Procesadores, RAM, discos, placas y tarjetas de video no tienen precio en la hoja: no se agregan. El monitor Xiaomi espera su tamaño y modelo.
 - Stock provisional de 10 en cada laptop: falta el stock real. Faltan fotos (solo la TUF Gaming F16 tiene).
 - Tablets (8 dic): Sudstar ST-MT17 Pro publicada a Bs 1.450 (falta RAM y almacenamiento). TCL TAB 10L LTE Gen 4 publicada a Bs 2.000. Sus fotos son de la caja, provisionales.
 - Las categorías sin productos (tablets, escritorio, etc.) siguen en el menú.

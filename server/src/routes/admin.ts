@@ -38,7 +38,7 @@ const productInput = z.object({
   specs: z.record(z.string(), z.string()).default({}),
   variants: z.array(z.object({ name: z.string().min(1), options: z.array(z.object({ label: z.string().min(1), priceDelta: z.number().int() })).min(1) })).default([]),
   images: z.array(z.string()).max(10).default([]),
-  shape: z.enum(['mouse', 'keyboard', 'headset', 'monitor', 'bag']).nullable().optional(),
+  shape: z.enum(['mouse', 'keyboard', 'headset', 'monitor', 'bag', 'case']).nullable().optional(),
   videoUrl: z.union([z.literal(''), z.url('El enlace del video no es válido (debe empezar con https://)').max(500)]).nullable().optional(),
 })
 
@@ -162,7 +162,7 @@ export async function adminRoutes(app: FastifyInstance) {
   app.get('/api/admin/products', async (req) => {
     const q = page.extend({ q: z.string().optional(), category: z.string().optional(), status: z.enum(['all', 'active', 'archived', 'low']).default('all') }).parse(req.query)
     const where: Prisma.ProductWhereInput = {}
-    if (q.q) where.OR = [{ name: { contains: q.q } }, { brand: { contains: q.q } }, { slug: { contains: q.q } }]
+    if (q.q) where.OR = [{ name: { contains: q.q } }, { brand: { contains: q.q } }, { slug: { contains: q.q } }, { specs: { contains: q.q } }]
     if (q.category) where.categoryId = q.category
     if (q.status === 'active') where.active = true
     if (q.status === 'archived') where.active = false

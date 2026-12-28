@@ -114,7 +114,7 @@ function ProductForm({ id, initial, rating }: { id?: string; initial: ProductInp
                 <Field label="Ilustración (si no hay fotos)">
                   <select value={f.shape ?? ''} onChange={(e) => set('shape', (e.target.value || null) as ProductInput['shape'])} className="input">
                     <option value="">Audífonos + teclado</option><option value="mouse">Mouse</option><option value="keyboard">Teclado</option>
-                    <option value="headset">Audífonos</option><option value="monitor">Monitor</option><option value="bag">Mochila</option>
+                    <option value="headset">Audífonos</option><option value="monitor">Monitor</option><option value="bag">Mochila</option><option value="case">Gabinete</option>
                   </select>
                 </Field>
               )}

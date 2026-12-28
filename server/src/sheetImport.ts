@@ -7,7 +7,8 @@ import { db, parseJson } from './db.js'
 import { priceFor } from './pricing.js'
 
 /**
- * Actualiza las laptops desde la hoja de Google (compartida con enlace). Lo usan el panel (/admin/productos/hoja)
+ * Actualiza los productos desde la hoja de Google (compartida con enlace): laptops (la pestaña del enlace),
+ * impresoras (pestaña IMPRESORAS) y monitores y gabinetes (pestaña PC ESCRITORIO). Lo usan el panel (/admin/productos/hoja)
  * y `npm run importar:laptops`. Primero compara y muestra los cambios; solo se guarda lo que se apruebe.
  * Actualiza especificaciones y precios, pero conserva stock, fotos, textos y visibilidad.
  * Si la hoja trae PRECIO OFICIAL (Bs), ese manda: es el precio fijo de la tienda y no se calcula con el dólar.
@@ -20,7 +21,7 @@ import { priceFor } from './pricing.js'
 const fail = (message: string, statusCode = 400) => Object.assign(new Error(message), { statusCode })
 
 type Prices = { price?: number; compareAtPrice?: number | null; costUsd?: number | null; marginPct?: number | null }
-type SheetItem = { slug: string; label: string; specs: Record<string, string>; highlights: string[]; prices: Prices; create: Prisma.ProductUncheckedCreateInput }
+type SheetItem = { slug: string; label: string; specs: Record<string, string>; highlights: string[]; prices: Prices; create: Prisma.ProductUncheckedCreateInput; merge?: boolean }
 
 /* ---------- Enlace de la hoja (privado: solo lo ve el panel) ---------- */
 const LINK_KEY = 'hoja-laptops'
@@ -112,19 +113,129 @@ async function fromDollars(costUsd: number, marginPct: number | null): Promise<P
   return { costUsd, marginPct, price: (await priceFor(costUsd, marginPct))! }
 }
 
-async function readSheet(column?: number) {
-  const link = await getSheetLink()
-  if (!link) throw fail('Primero guarda el enlace de tu hoja de Google')
+/** Descarga una pestaña en CSV */
+async function download(url: string) {
   let csv = ''
   try {
-    const res = await fetch(sheetCsvUrl(link), { signal: AbortSignal.timeout(20_000) })
+    const res = await fetch(url, { signal: AbortSignal.timeout(20_000) })
     if (res.ok) csv = await res.text()
-  } catch (e) {
-    if ((e as { statusCode?: number }).statusCode) throw e
+  } catch {
     throw fail('No se pudo conectar con Google. Intenta en un minuto.')
   }
   if (!csv.trim() || csv.trimStart().startsWith('<')) throw fail('No se pudo leer la hoja. Revisa que siga compartida como «Cualquier persona con el enlace».')
-  const rows = parseCsv(csv)
+  return parseCsv(csv)
+}
+
+/* ---------- Otras pestañas: impresoras, monitores y gabinetes ---------- */
+const OTHER_BRANDS: Record<string, string> = { ...BRANDS, EPSON: 'Epson', CANON: 'Canon', BROTHER: 'Brother', SAMSUNG: 'Samsung', XIAOMI: 'Xiaomi', DELUX: 'Delux', INVADER: 'Invader', DEEPCOOL: 'DeepCool', CHECKPOINT: 'Checkpoint', ALPHA: 'Alpha', HALION: 'Halion', IRIS: 'Iris' }
+const brandName = (s: string) => OTHER_BRANDS[s.toUpperCase()] ?? s
+const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase()
+const filled = (o: Record<string, string>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v))
+/** El precio de la tienda es el de bolivianos: la columna siguiente a PRECIO (que está en dólares) o la titulada PRECIO BS. */
+const bsColumn = (heads: string[], from: number, to: number) => {
+  for (let i = from; i < to; i++) if (/^PRECIO (BS|EN BS)/i.test(heads[i])) return i
+  for (let i = from; i < to; i++) if (heads[i] === 'PRECIO' && !heads[i + 1]) return i + 1
+  return -1
+}
+
+function extra(d: { brand: string; name: string; model?: string; slug: string; category: string; shape?: string; price: number | null; specs: Record<string, string>; highlights: string[]; text: string; useCases: string[]; colors: string[] }): SheetItem {
+  const specs = filled({ Modelo: d.model ?? '', ...d.specs })
+  const highlights = d.highlights.filter(Boolean)
+  const prices: Prices = d.price ? { price: d.price, costUsd: null, marginPct: null } : {}
+  return { slug: d.slug, label: title(d.brand, d.name) + (d.model && !d.name.includes(d.model) ? ` ${d.model}` : ''), specs, highlights, prices, merge: true, create: {
+    price: 0, ...prices, slug: d.slug, name: d.name, brand: d.brand, categoryId: d.category, shape: d.shape ?? null, stock: 0, active: false,
+    shortDescription: d.text, specs: JSON.stringify(specs), highlights: JSON.stringify(highlights), useCases: JSON.stringify(d.useCases), colors: JSON.stringify(d.colors),
+  } }
+}
+
+function readPrinters(rows: string[][]) {
+  const head = rows.findIndex((r) => r.includes('MARCA') && r.includes('MODELO'))
+  if (head < 0) return []
+  const H = rows[head], price = bsColumn(H, 0, H.length)
+  return rows.slice(head + 1).flatMap((r) => {
+    const v = (name: string) => r[H.findIndex((h) => h.startsWith(name))]?.trim() ?? ''
+    if (!v('MARCA') || !v('MODELO')) return []
+    const brand = brandName(v('MARCA')), ink = v('SISTEMA DE TINTA'), link = v('CONECTIVIDAD'), model = v('MODELO')
+    const multi = /MULTIFUNCI/i.test(v('CARACTER'))
+    // "Tanques EcoTank" + "L3350" → "EcoTank L3350", como se conoce en el mercado
+    const name = /ecotank/i.test(ink) && !/ecotank/i.test(model) ? `EcoTank ${model}` : model
+    const two = /autom/i.test(v('DOBLE CARA'))
+    return [extra({
+      brand, name, category: 'printers', slug: slugify(`${brand} ${name}`), price: money(r[price]),
+      specs: { Tipo: multi ? 'Multifunción' : sentence(v('CARACTER')), 'Sistema de tinta': ink, Conectividad: link, 'Rendimiento (negro / color)': v('RENDIMIENTO'), 'Velocidad (negro / color)': v('VELOCIDAD'), 'Resolución de impresión': v('RESOLUCI'), 'Impresión a doble cara': v('DOBLE CARA'), Extras: v('EXTRAS') },
+      highlights: [multi ? 'Imprime, copia y escanea' : '', ink, link, two ? 'Doble cara automática' : ''],
+      text: `Impresora ${multi ? 'multifunción ' : ''}${brand}${ink ? ` con ${ink.charAt(0).toLowerCase()}${ink.slice(1)}` : ''}. Conexión: ${link}.`,
+      useCases: ['oficina', 'hogar', 'estudio'], colors: ['#2b2f3a', '#0094b3'],
+    })]
+  })
+}
+
+/** PC ESCRITORIO tiene varias listas lado a lado: cada una empieza en su título (MONITOR, CASSE - GABINETE…) */
+function readDesktopParts(rows: string[][], warnings: string[]) {
+  const top = rows.findIndex((r) => r.some((c) => /^MONITOR/i.test(c)))
+  if (top < 0) return []
+  const heads = rows[top + 1] ?? []
+  const starts = rows[top].flatMap((c, i) => (c ? [i] : []))
+  const items: SheetItem[] = [], unpriced: string[] = []
+  for (const [n, from] of starts.entries()) {
+    const to = starts[n + 1] ?? heads.length, kind = rows[top][from]
+    const price = bsColumn(heads, from, to)
+    const list = rows.slice(top + 2).flatMap((r) => {
+      const v = (name: string) => { const i = heads.findIndex((h, x) => x >= from && x < to && h.startsWith(name)); return i < 0 ? '' : r[i]?.trim() ?? '' }
+      return v('N') && v('MARCA') ? [{ v, brand: brandName(v('MARCA')), price: money(r[price]) }] : []
+    })
+    if (/^MONITOR/i.test(kind)) for (const { v, brand, price } of list) {
+      const inches = v('TAMA').match(/[\d.,]+/)?.[0] ?? '', model = v('MODELO')
+      if (!inches) { warnings.push(`Monitor ${brand}: falta el tamaño${model ? '' : ' y el modelo'} en la hoja. No se agrega hasta que lo completes.`); continue }
+      const res = v('RESOLUCI').replace(/^FULL HD$/i, 'Full HD')
+      items.push(extra({
+        brand, model, name: `Monitor ${inches}"`, category: 'accessories', shape: 'monitor', slug: slugify(`monitor ${brand} ${model} ${inches}`), price,
+        specs: { Pantalla: `${inches} pulgadas`, Resolución: res }, highlights: [`Pantalla de ${inches}"`, res],
+        text: `Monitor ${brand} de ${inches} pulgadas${res ? ` con resolución ${res}` : ''}.`, useCases: ['oficina', 'estudio', 'hogar'], colors: ['#1d1f2b', '#0094b3'],
+      }))
+    } else if (/GABINETE|CASE/i.test(kind)) for (const { v, brand, price } of list) {
+      const type = sentence(v('TIPO')), material = sentence(v('MATERIAL')).replace(/plastico/i, 'Plástico'), color = sentence(v('COLOR')), model = v('MODELO').split(' ').map(sentence).join(' ')
+      const glass = /vidrio/i.test(material)
+      items.push(extra({
+        brand, model, name: `Gabinete ${type}`.trim(), category: 'accessories', shape: 'case', slug: slugify(`gabinete ${brand} ${model} ${type} ${v('MATERIAL')} ${color}`), price,
+        specs: { Uso: type, Material: material, Color: color }, highlights: [type && `Para PC ${/gaming/i.test(type) ? 'gamer' : `de ${type.toLowerCase()}`}`, material, color && `Color ${color.toLowerCase()}`],
+        text: `Gabinete ${brand} para PC${glass ? ' con panel de vidrio templado' : ''}${color ? `, color ${color.toLowerCase()}` : ''}.`,
+        useCases: /gaming/i.test(type) ? ['gaming'] : ['oficina', 'hogar'], colors: ['#1d1f2b', /gaming/i.test(type) ? '#00d1c1' : '#0094b3'],
+      }))
+    } else if (list.length && !list.some((x) => x.price)) unpriced.push(kind.toLowerCase())
+  }
+  if (unpriced.length) warnings.push(`En PC ESCRITORIO estas listas no tienen precio, por eso no se agregan: ${unpriced.join(', ')}.`)
+  return items
+}
+
+/** Lee las otras pestañas del mismo documento. Si alguna falla se avisa, pero las laptops se pueden actualizar igual */
+async function readOtherTabs(link: string) {
+  const warnings: string[] = [], items: SheetItem[] = []
+  const base = sheetCsvUrl(link).replace(/\/export.*/, '')
+  let tabs: { name: string; gid: string }[] = []
+  try {
+    const html = await (await fetch(`${base}/htmlview`, { signal: AbortSignal.timeout(20_000) })).text()
+    tabs = [...html.matchAll(/name: "([^"]*)"[^}]*?gid: "(\d+)"/g)].map((m) => ({ name: m[1], gid: m[2] }))
+  } catch { /* se avisa abajo */ }
+  const read = async (re: RegExp, label: string, parse: (rows: string[][]) => SheetItem[]) => {
+    const tab = tabs.find((t) => re.test(t.name))
+    if (!tab) return void warnings.push(`No se encontró la pestaña ${label} en la hoja.`)
+    try { return parse(await download(`${base}/export?format=csv&gid=${tab.gid}`)) } catch { warnings.push(`No se pudo leer la pestaña ${label}. Intenta otra vez.`) }
+  }
+  const found = await Promise.all([read(/^\s*IMPRESORA/i, 'IMPRESORAS', readPrinters), read(/ESCRITORIO/i, 'PC ESCRITORIO', (rows) => readDesktopParts(rows, warnings))])
+  const seen = new Set<string>()
+  for (const it of found.flatMap((x) => x ?? [])) {
+    if (seen.has(it.slug)) { warnings.push(`${it.label} está repetido en la hoja: se usa el primero. Escribe su modelo para distinguirlos.`); continue }
+    seen.add(it.slug)
+    items.push(it)
+  }
+  return { items, warnings }
+}
+
+async function readSheet(column?: number) {
+  const link = await getSheetLink()
+  if (!link) throw fail('Primero guarda el enlace de tu hoja de Google')
+  const [rows, others] = await Promise.all([download(sheetCsvUrl(link)), readOtherTabs(link)])
   const head = rows.findIndex((r) => r[0] === 'NRO')
   const col = (name: string) => {
     const i = rows[head]?.findIndex((h) => h.trim() === name || (name === 'GPU' && h.trim() === 'TARJETA DE VIDEO')) ?? -1
@@ -210,20 +321,30 @@ async function readSheet(column?: number) {
     } })
   }
   if (!items.length) throw fail('La hoja no tiene laptops para leer')
-  return { items, warnings, columns }
+  return { laptops: items, laptopWarnings: warnings, others, columns }
 }
 
 /* ---------- Comparación y guardado ---------- */
 export type SheetChange = { field: string; before: string; after: string }
-export type SheetRow = { slug: string; label: string; isNew: boolean; active: boolean; changes: SheetChange[]; note?: string }
+export type SheetRow = { slug: string; label: string; isNew: boolean; priced: boolean; active: boolean; changes: SheetChange[]; note?: string }
 
 async function plan(column?: number) {
-  const { items, warnings, columns } = await readSheet(column)
-  const saved = new Map((await db.product.findMany({ where: { categoryId: 'laptops' } })).map((p) => [p.slug, p]))
+  const { laptops, laptopWarnings, others, columns } = await readSheet(column)
+  // Con dos columnas de precio y sin elegir, las laptops esperan; lo demás ya se puede revisar
+  const choose = columns.length > 1 && column === undefined
+  const items = [...(choose ? [] : laptops), ...others.items]
+  const warnings = [...(choose ? [] : laptopWarnings), ...others.warnings]
+  const saved = new Map((await db.product.findMany({ where: { OR: [{ categoryId: 'laptops' }, { slug: { in: items.map((i) => i.slug) } }] } })).map((p) => [p.slug, p]))
   const rows: SheetRow[] = []
   const writes = new Map<string, SheetItem>()
   for (const it of items) {
     const now = saved.get(it.slug)
+    // Fuera de las laptops, los datos y textos agregados a mano en el panel se conservan
+    if (now && it.merge) {
+      it.specs = { ...parseJson<Record<string, string>>(now.specs, {}), ...it.specs }
+      it.highlights = parseJson<string[]>(now.highlights, [])
+      if (now.compareAtPrice && it.prices.price && now.compareAtPrice <= it.prices.price) it.prices.compareAtPrice = null
+    }
     const changes: SheetChange[] = []
     const add = (field: string, before = '', after = '') => { if (before !== after) changes.push({ field, before, after }) }
     const p = it.prices
@@ -236,18 +357,16 @@ async function plan(column?: number) {
     if (now) add('Puntos destacados', parseJson<string[]>(now.highlights, []).join(' · '), it.highlights.join(' · '))
     if (!changes.length) continue
     const jump = now?.price && p.price ? Math.abs(p.price / now.price - 1) : 0
-    const note = !now ? `Se agrega oculta y sin stock${p.price ? '' : ' (la hoja no tiene su precio)'}. Ponle foto y stock antes de mostrarla.`
+    const note = !now ? (p.price ? undefined : 'La hoja no tiene su precio: se agrega oculto hasta que se lo pongas.')
       : jump > 0.15 ? `El precio cambia ${Math.round(jump * 100)} %. Revisa que no sea un error.` : undefined
-    rows.push({ slug: it.slug, label: it.label, isNew: !now, active: now?.active ?? false, changes, note })
+    rows.push({ slug: it.slug, label: it.label, isNew: !now, priced: !!p.price, active: now?.active ?? false, changes, note })
     writes.set(it.slug, it)
   }
-  const inSheet = new Set(items.map((i) => i.slug))
-  const missing = [...saved.values()].filter((p) => p.active && !inSheet.has(p.slug)).map((p) => [title(p.brand, p.name), parseJson<Record<string, string>>(p.specs, {}).Modelo].filter(Boolean).join(' '))
+  const inSheet = new Set(laptops.map((i) => i.slug))
+  const missing = [...saved.values()].filter((p) => p.categoryId === 'laptops' && p.active && !inSheet.has(p.slug)).map((p) => [title(p.brand, p.name), parseJson<Record<string, string>>(p.specs, {}).Modelo].filter(Boolean).join(' '))
   // Huella de lo que se mostró: si la hoja o la tienda cambian antes de aprobar, hay que revisar otra vez
   const token = createHash('sha256').update(JSON.stringify([column, rows])).digest('hex').slice(0, 24)
-  // Con dos columnas de precio y sin elegir, se muestra la pregunta en lugar de los cambios
-  const choose = columns.length > 1 && column === undefined
-  return { total: items.length, rows: choose ? [] : rows, warnings: choose ? [] : warnings, missing, columns, column, choose, token, writes }
+  return { total: items.length, rows, warnings, missing, columns, column, choose, token, writes }
 }
 
 export async function previewSheet(input?: unknown) {
@@ -265,18 +384,18 @@ async function backup() {
   await rename(tmp, dest)
 }
 
-/** Guarda solo las laptops elegidas, todas juntas o ninguna */
+/** Guarda solo los productos elegidos, todos juntos o ninguno. Los nuevos con precio se publican si se pide */
 export async function applySheet(input: unknown) {
-  const { token, slugs, column } = z.object({ column: z.number().int().min(0).optional(), token: z.string(), slugs: z.array(z.string()).min(1, 'Elige al menos una laptop').max(500) }).parse(input)
+  const { token, slugs, column, publish, stock } = z.object({ publish: z.boolean().default(false), stock: z.number().int().min(0).max(100_000).default(0), column: z.number().int().min(0).optional(), token: z.string(), slugs: z.array(z.string()).min(1, 'Elige al menos un producto').max(500) }).parse(input)
   const p = await plan(column)
-  if (p.choose) throw fail('Elige primero qué columna de precio usar')
   if (p.token !== token) throw fail('La hoja o la tienda cambiaron mientras revisabas. Revisa los cambios otra vez.', 409)
   const chosen = [...new Set(slugs)].map((s) => p.writes.get(s)).filter((x): x is SheetItem => !!x)
   const isNew = new Set(p.rows.filter((r) => r.isNew).map((r) => r.slug))
-  if (!chosen.length) throw fail('Elige al menos una laptop')
+  if (!chosen.length) throw fail('Elige al menos un producto')
   await backup()
   await db.$transaction(chosen.map((it) => isNew.has(it.slug)
-    ? db.product.create({ data: it.create })
+    ? db.product.create({ data: { ...it.create, ...(publish && it.create.price > 0 ? { active: true, stock } : {}) } })
     : db.product.update({ where: { slug: it.slug }, data: { specs: JSON.stringify(it.specs), highlights: JSON.stringify(it.highlights), ...it.prices } })))
-  return { created: chosen.filter((c) => isNew.has(c.slug)).length, updated: chosen.filter((c) => !isNew.has(c.slug)).length }
+  const fresh = chosen.filter((c) => isNew.has(c.slug))
+  return { created: fresh.length, published: publish ? fresh.filter((c) => c.create.price > 0).length : 0, updated: chosen.filter((c) => !isNew.has(c.slug)).length }
 }

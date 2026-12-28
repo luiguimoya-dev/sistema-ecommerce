@@ -1,6 +1,6 @@
 export type CategoryId = 'laptops' | 'tablets' | 'desktops' | 'all-in-one' | 'printers' | 'projectors' | 'accessories' | (string & {})
 
-export type AccessoryShape = 'mouse' | 'keyboard' | 'headset' | 'monitor' | 'bag'
+export type AccessoryShape = 'mouse' | 'keyboard' | 'headset' | 'monitor' | 'bag' | 'case'
 
 export type UseCase = 'estudio' | 'oficina' | 'gaming' | 'diseno' | 'hogar' | 'empresa'
 

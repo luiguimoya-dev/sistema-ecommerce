@@ -145,6 +145,23 @@ export function ProductVisual({ category: rawCategory, colors, className, backdr
             <ellipse cx="200" cy="305" rx="70" ry="10" fill={body} />
           </g>
         )}
+        {category === 'accessories' && shape === 'case' && (
+          <g>
+            <rect x="140" y="322" width="28" height="12" rx="4" fill={body} />
+            <rect x="232" y="322" width="28" height="12" rx="4" fill={body} />
+            <rect x="118" y="56" width="164" height="270" rx="16" fill={`url(#g-${id})`} />
+            <rect x="132" y="84" width="136" height="226" rx="10" fill={`url(#s-${id})`} />
+            {[126, 197, 268].map((y) => (
+              <g key={y}>
+                <circle cx="200" cy={y} r="29" fill="#0b2d5b" opacity=".55" />
+                <circle cx="200" cy={y} r="29" fill="none" stroke="#a7e4f5" strokeWidth="5" />
+                <path d={`M200 ${y - 20} v40 M180 ${y} h40`} stroke="#a7e4f5" strokeOpacity=".6" strokeWidth="6" strokeLinecap="round" />
+              </g>
+            ))}
+            <circle cx="142" cy="70" r="5" fill={accent} />
+            <rect x="156" y="67" width="26" height="6" rx="3" fill="#fff" opacity=".35" />
+          </g>
+        )}
         {category === 'accessories' && shape === 'bag' && (
           <g>
             <path d="M150 95 a50 50 0 0 1 100 0" fill="none" stroke={body} strokeWidth="14" />

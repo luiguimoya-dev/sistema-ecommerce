@@ -1,5 +1,5 @@
 /**
- * Actualiza las laptops de la base de ESTA computadora desde la hoja de Google (ver src/sheetImport.ts).
+ * Actualiza los productos de la base de ESTA computadora desde la hoja de Google (ver src/sheetImport.ts).
  * La tienda de internet se actualiza desde su panel: Productos → Actualizar desde la hoja.
  * Uso: npm run importar:laptops
  */
@@ -22,5 +22,5 @@ for (const r of p.rows) {
 for (const w of p.warnings) console.log('OJO:', w)
 if (p.missing.length) console.log('En la tienda pero no en la hoja:', p.missing.join(', '))
 const done = p.rows.length ? await applySheet({ column, token: p.token, slugs: p.rows.map((r) => r.slug) }) : { created: 0, updated: 0 }
-console.log(`Laptops en la hoja: ${p.total} · Creadas: ${done.created} · Actualizadas: ${done.updated}`)
+console.log(`Productos en la hoja: ${p.total} · Creadas: ${done.created} · Actualizadas: ${done.updated}`)
 await db.$disconnect()
