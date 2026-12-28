@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <base href="/cotizador/">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="description" content="Cotizador de NovaTech para vendedores">
+  <meta name="theme-color" content="#0B2D5B">
+  <!-- En iPhone y iPad: Compartir, «Agregar a inicio», y se abre como una app -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Cotizador">
+  <link rel="apple-touch-icon" href="icons/apple-180.png">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="manifest" href="manifest.json">
+  <title>Cotizador NovaTech</title>
+  <style>
+    body { margin: 0; background: #F5FAFF; }
+    #cargando { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; color: #0B2D5B; font: 600 17px system-ui, sans-serif; }
+    #cargando img { width: 112px; border-radius: 24px; }
+  </style>
+</head>
+<body>
+  <div id="cargando"><img src="icons/apple-180.png" alt=""><span>Abriendo el cotizador…</span></div>
+  <script>
+    // Guarda la app para abrirla sin internet (el mismo ayudante de la tienda)
+    if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js')
+    // Pide al navegador no borrar las cotizaciones guardadas aquí
+    navigator.storage?.persist?.()
+    addEventListener('flutter-first-frame', () => document.getElementById('cargando')?.remove())
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

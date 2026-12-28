@@ -10,6 +10,7 @@ Hay un solo código para web, Android, iOS y Windows.
 ```
 Sistema Ecommerce/
 ├── app/      ← tienda + panel de administración (React + Vite + Tailwind)
+├── mobile/   ← app Android para cotizar (Flutter), en la rama app-movil
 └── server/   ← API (Node.js + Fastify + Prisma, SQLite en desarrollo / PostgreSQL en producción)
 ```
 

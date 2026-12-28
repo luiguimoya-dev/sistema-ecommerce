@@ -61,6 +61,19 @@ La versión está en `app/package.json` y `server/package.json` (van iguales). C
 | Cambiar la clave del panel si se olvidó | `server/src/clave.ts` (consola de Railway: `node dist/clave.js`; en la PC: `npm run admin:clave`). La escribe el usuario, nunca Claude |
 | Publicación en internet | `Dockerfile`, `server/iniciar.sh` |
 
+## App móvil (rama `app-movil`, carpeta `mobile/`)
+
+- Cotizador Android para vendedores, en Flutter 3.50 con Modelo, Vista y Controlador, y el ORM Drift. Detalle en `mobile/README.md`.
+- Herramientas en la PC principal: `I:\NovaTech-herramientas` (Flutter, Java, Android SDK). En Git Bash: `. /i/NovaTech-herramientas/env.sh` antes de usar `flutter`.
+- **Vinculada a la web (28 dic):** la app lee `/api/products` y `/api/settings`, y sincroniza por `/api/app/*` (`server/src/cotizador/`; en la app, `lib/services/panel.dart` y `vinculo_controlador.dart`). El panel tiene Cotizaciones, Precios de PC, y App y vendedores. Si cambias esas rutas, no rompas las versiones ya instaladas. Pruebas: `npm test` en `server/`.
+- Un usuario por vendedor (rol `VENDEDOR`): solo entra a la app, nunca al panel, y ve solo sus cotizaciones. Las contraseñas las escribe el usuario.
+- Los precios de PC se cambian solo en el panel. La primera vez que un ADMIN entra en la app, los precios que ya tenía en ese equipo suben una vez.
+- Apple (28 dic): sin app nativa, porque exige una cuenta de pago. Es la misma app en versión web, en `/cotizador/` (`mobile/tool/web.sh` la compila a `app/public/cotizador`). **El usuario decidió el 28 dic no publicarla todavía:** esa carpeta está en `.gitignore` y el panel no muestra el enlace. No la publiques sin que lo pida.
+- Versión nueva de la app: sube `version` en `pubspec.yaml` y en `lib/version.dart`, genera el APK y el usuario lo sube en el panel (App y vendedores). El APK nunca va al repositorio.
+- Diseño elegido (28 dic): combo de fotos de la PC que se arma arriba (`mobile/lib/views/widgets/combo_pc.dart`) y lista rápida abajo, con la foto de cada componente. Las fotos salieron de las imágenes del usuario (`mobile/assets/partes/`) y se eligen por el nombre en `foto_parte.dart`; son de referencia (p. ej. la placa A520M-HDV usa la foto de una ASUS A520M-A II). La foto exacta se sube en el panel, en Precios de PC. El PDF del cliente también lleva el combo de fotos (lo pidió el usuario), con la nota «Imágenes de referencia». Empieza con los 8 equipos de Bs 5.300 a 8.800; los componentes sueltos no traen precio: no los inventes.
+- Garantías (28 dic, las dictó el usuario): laptops 1 año; PC 3 años en hardware y 1 año en software. Windows permanente y Office 1 año desde la compra. Servicio técnico propio: Worktech, 63077755. Textos en `mobile/lib/models/respaldo.dart`. La copia de cada cotización va al WhatsApp de la tienda.
+- Nunca subas `mobile/android/key.properties` ni `cotizador.jks` (la firma). Sin ellos no se puede actualizar la app instalada.
+
 ## Decisiones tomadas
 
 - **Catálogo PDF:** solo productos visibles, con stock y con precio. Se rehace solo cuando cambian los datos. Laptops, escritorio y All in One: 1 o 2 por página. Tamaño carta. Laptops, PCs y All in One se separan por uso (Gaming, Diseño, Oficina y Empresa, Estudio y Hogar; manda el primer uso del producto), y cada sección empieza con una hoja separadora con Techi haciendo algo de ese tipo (`server/src/catalog/techi.ts`).

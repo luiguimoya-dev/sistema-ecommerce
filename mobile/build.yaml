@@ -1,0 +1,7 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          # Fechas en texto ISO-8601: se leen igual en PostgreSQL, MySQL o en la API de la tienda
+          store_date_time_values_as_text: true

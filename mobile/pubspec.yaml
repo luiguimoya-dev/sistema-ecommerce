@@ -1,0 +1,60 @@
+name: novatech_cotizador
+description: Cotizador de computadoras y laptops para los vendedores de NovaTech.
+publish_to: none
+# El número tras el + debe subir siempre y ser mayor que 2002 (el de la 1.1.0): si no, Android no actualiza la app
+version: 1.5.0+5010
+
+environment:
+  sdk: ^3.10.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  drift: ^2.36.0
+  drift_flutter: ^0.3.1
+  file_selector: ^1.1.0
+  http: ^1.7.0
+  pdf: ^3.14.0
+  printing: ^6.0.0
+  provider: ^6.1.6
+  share_plus: ^13.3.1
+  url_launcher: ^6.3.3
+  material_ui: ^1.14.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: any
+  build_runner: ^2.17.2
+  drift_dev: ^2.36.0
+  sqlite3: ^3.9.4
+  flutter_launcher_icons: any
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/img/logo.png
+    - assets/partes/
+    - assets/programas/
+    - assets/regalos/
+    - assets/fonts/
+  fonts:
+    - family: Barlow
+      fonts:
+        - asset: assets/fonts/Barlow-600.ttf
+          weight: 600
+        - asset: assets/fonts/Barlow-800.ttf
+          weight: 800
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-400.ttf
+        - asset: assets/fonts/Inter-600.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-700.ttf
+          weight: 700
+
+flutter_launcher_icons:
+  android: true
+  image_path: assets/img/icono.png
+  adaptive_icon_background: "#F5FAFF"
+  adaptive_icon_foreground: assets/img/icono_frente.png
