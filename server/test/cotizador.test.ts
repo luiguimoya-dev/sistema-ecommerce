@@ -163,7 +163,7 @@ test('cambiar la contraseña cierra las demás sesiones y deja abierta la actual
   assert.equal((await call('GET', '/api/admin/stats', panel)).code, 200)
 })
 
-test('el instalador se sube en el panel y se baja con el enlace', async () => {
+test('el instalador se sube en el panel y solo se baja con un enlace vigente', async () => {
   const subir = (contenido: string, nombre: string, version: string, token = panel) => app.inject({
     method: 'POST', url: `/api/admin/app?version=${version}`,
     headers: { authorization: `Bearer ${token}`, 'content-type': 'multipart/form-data; boundary=X' },
@@ -176,14 +176,26 @@ test('el instalador se sube en el panel y se baja con el enlace', async () => {
   assert.equal((await subir(grande, 'app.apk', '1.2.0')).statusCode, 200)
   const { release } = await sync(ana)
   assert.equal(release.version, '1.2.0')
-  const salto = await app.inject({ url: release.url })
-  assert.equal(salto.statusCode, 302)
-  const archivo = await app.inject({ url: String(salto.headers.location) })
+  const archivo = await app.inject({ url: release.url })
+  assert.equal(archivo.statusCode, 200)
   assert.equal(archivo.rawPayload.length, grande.length)
   assert.match(String(archivo.headers['content-type']), /android/)
-  // Otra versión: mismo enlace, y el archivo anterior se borra
+  // El panel da su propio enlace, y solo a quien entró
+  const enPanel = (await call('GET', '/api/admin/app', panel)).body.release
+  assert.equal((await app.inject({ url: enPanel.url })).statusCode, 200)
+  assert.equal((await call('GET', '/api/admin/app')).code, 401)
+  assert.equal((await call('GET', '/api/admin/app', ana)).code, 401)
+  // El archivo no se puede abrir directo, ni con el enlace vencido o cambiado
+  const { readdirSync } = await import('node:fs')
+  const { UPLOAD_DIR } = await import('../src/routes/admin.js')
+  const [archivoEnDisco] = readdirSync(`${UPLOAD_DIR}/app`)
+  for (const ruta of ['app/', 'APP/', './app/', '%61pp/', 'app%2F', '/app/', 'x/../app/'])
+    assert.notEqual((await app.inject({ url: `/uploads/${ruta}${archivoEnDisco}` })).statusCode, 200, ruta)
+  const [vence, firma] = enPanel.url.split('/').pop().split('-')
+  assert.equal((await app.inject({ url: `/api/app/descargar/${(parseInt(vence, 36) + 60_000).toString(36)}-${firma}` })).statusCode, 404)
+  // Otra versión: el enlace anterior deja de servir y el archivo se borra
   await subir('PK\x03\x04nuevo', 'app.apk', '1.3.0')
-  assert.equal((await sync(ana)).release.url, release.url)
-  assert.notEqual((await app.inject({ url: String(salto.headers.location) })).rawPayload.length, grande.length)
+  assert.equal((await app.inject({ url: release.url })).statusCode, 404)
+  assert.equal((await app.inject({ url: (await sync(ana)).release.url })).rawPayload.length, 'PK\x03\x04nuevo'.length)
   assert.equal((await app.inject({ url: '/api/app/descargar/otro' })).statusCode, 404)
 })

@@ -4,13 +4,16 @@ import bcrypt from 'bcryptjs'
 import { z } from 'zod'
 import { db, parseJson } from '../db.js'
 import { bump, buildDTO, buildInput, checkParts, componentInput, getPcCatalog, programInput, QUOTE_STATUS, quoteDTO, touchQuote } from './datos.js'
-import { getRelease, MAX_APK, saveRelease } from './instalador.js'
+import { downloadUrl, getRelease, MAX_APK, saveRelease, type Release } from './instalador.js'
 
 const idOf = (req: { params: unknown }) => (req.params as { id: string }).id
 const username = z.string().trim().toLowerCase().regex(/^[a-z0-9._-]{3,30}$/, 'El usuario debe tener de 3 a 30 caracteres: letras, números, punto, guion o guion bajo (sin espacios)')
 const password = z.string().min(10, 'La contraseña debe tener al menos 10 caracteres').max(100)
 const sellerName = z.string().trim().min(2, 'Escribe el nombre del vendedor').max(80)
 const sellerSelect = { id: true, name: true, username: true, active: true, lastSeenAt: true, createdAt: true, _count: { select: { quotes: { where: { deletedAt: null } } } } } as const
+
+/** El enlace dura 15 minutos: alcanza para escanear el código o descargar, y después no sirve a nadie */
+const releaseDTO = (r: Release | null) => ({ release: r && { version: r.version, size: r.size, at: r.at, url: downloadUrl(r, 15) } })
 
 /** Panel: cotizaciones, lista de precios de PC, vendedores e instalador de la app */
 export async function cotizadorAdminRoutes(app: FastifyInstance) {
@@ -140,11 +143,11 @@ export async function cotizadorAdminRoutes(app: FastifyInstance) {
   })
 
   /* ---------- Instalador de la app ---------- */
-  app.get('/api/admin/app', async () => ({ release: await getRelease() }))
+  app.get('/api/admin/app', async () => releaseDTO(await getRelease()))
   app.post('/api/admin/app', { ...admin, bodyLimit: MAX_APK + 1024 * 1024 }, async (req, reply) => {
     const { version } = z.object({ version: z.string().regex(/^\d{1,3}\.\d{1,3}\.\d{1,3}$/, 'Escribe la versión con este formato: 1.2.0') }).parse(req.query)
     const file = await req.file({ limits: { fileSize: MAX_APK, files: 1 } })
     if (!file) return reply.code(400).send({ error: 'No se recibió ningún archivo' })
-    return { release: await saveRelease(file, version) }
+    return releaseDTO(await saveRelease(file, version))
   })
 }

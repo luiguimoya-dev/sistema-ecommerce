@@ -34,6 +34,10 @@ export async function renderIndex(req: FastifyRequest, webDist: string) {
   let type = 'website'
   let extra = ''
 
+  if (path === '/arma-tu-pc') {
+    title = `Arma tu PC · ${s.name}`
+    description = `Elige un equipo base o cada componente y mira el precio al instante. PC de escritorio con garantía y asesoría por WhatsApp. ${s.city}.`
+  }
   const slug = path.match(/^\/producto\/([a-z0-9-]+)/)?.[1]
   if (slug) {
     const row = await db.product.findUnique({ where: { slug } })
@@ -157,6 +161,7 @@ export async function seoRoutes(app: FastifyInstance) {
       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
       url('/', undefined, '1.0'),
       url('/catalogo', undefined, '0.9'),
+      url('/arma-tu-pc', undefined, '0.9'),
       url('/asesor', undefined, '0.7'),
       ...cats.map((c) => url(`/catalogo/${c.id}`, undefined, '0.8')),
       ...products.map((p) => url(`/producto/${p.slug}`, p.updatedAt, '0.8')),

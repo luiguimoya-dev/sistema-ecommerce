@@ -6,6 +6,7 @@ import Home from './pages/Home'
 // Carga diferida: cada pantalla se descarga solo cuando se visita (mejor rendimiento en móviles).
 const Catalog = lazy(() => import('./pages/Catalog'))
 const ProductPage = lazy(() => import('./pages/ProductPage'))
+const BuildPc = lazy(() => import('./pages/BuildPc'))
 const Checkout = lazy(() => import('./pages/Checkout'))
 const Advisor = lazy(() => import('./pages/Advisor'))
 const TrackOrder = lazy(() => import('./pages/TrackOrder'))
@@ -41,6 +42,7 @@ const router = createBrowserRouter([
       { path: '/catalogo', element: page(<Catalog />) },
       { path: '/catalogo/:category', element: page(<Catalog />) },
       { path: '/producto/:slug', element: page(<ProductPage />) },
+      { path: '/arma-tu-pc', element: page(<BuildPc />) },
       { path: '/checkout', element: page(<Checkout />) },
       { path: '/asesor', element: page(<Advisor />) },
       { path: '/pedido', element: page(<TrackOrder />) },

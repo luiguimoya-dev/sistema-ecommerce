@@ -2,16 +2,16 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { Search, ShoppingBag, Heart, Menu, X, Home, LayoutGrid, Sparkles, Minus, Plus, Trash2, MessageCircle, Lock, GitCompareArrows, FileDown, MapPin, Clock, Phone, Mail } from 'lucide-react'
+import { Search, ShoppingBag, Heart, Menu, X, Home, LayoutGrid, Sparkles, Minus, Plus, Trash2, MessageCircle, Lock, GitCompareArrows, Cpu, MapPin, Clock, Phone, Mail } from 'lucide-react'
 import { STORE } from '../config/store'
 import { cartTotals, useCart, useLists } from '../store/shop'
 import { useCategories, useProducts, useProductsByIds } from '../services/catalog'
-import { API_URL } from '../lib/api'
 import { cx, money, whatsappLink } from '../lib/format'
 import { ProductImage } from './ProductCard'
 import { PaymentIcons } from './ui'
 import { TechiFab } from './TechiFab'
 import { Logo } from './Brand'
+import { CatalogMenu } from './CatalogMenu'
 
 function AnnouncementBar() {
   const items = [...STORE.announcements, ...STORE.announcements]
@@ -47,8 +47,9 @@ function Header() {
         <Link to="/" aria-label={`${STORE.name}, ir al inicio`} className="shrink-0"><span className="block sm:hidden"><Logo maxHeight={36} /></span><span className="hidden sm:block"><Logo maxHeight={56} /></span></Link>
         <nav className="ml-4 hidden items-center gap-4 text-sm font-medium whitespace-nowrap xl:flex xl:ml-6 xl:gap-6">
           {cats.map((c) => (
-            <NavLink key={c.id} to={`/catalogo/${c.id}`} className={({ isActive }) => cx('whitespace-nowrap transition hover:text-brand', isActive && 'text-brand')}>
-              {c.name.replace('Computadoras de escritorio', 'Escritorio')}
+            // Escritorio abre «Arma tu PC», donde están los equipos base
+            <NavLink key={c.id} to={c.id === 'desktops' ? '/arma-tu-pc' : `/catalogo/${c.id}`} className={({ isActive }) => cx('whitespace-nowrap transition hover:text-brand', isActive && 'text-brand')}>
+              {c.id === 'desktops' ? 'Arma tu PC' : c.name}
             </NavLink>
           ))}
           <NavLink to="/asesor" className="flex items-center gap-1 text-brand"><Sparkles size={15} />Asesor</NavLink>
@@ -69,11 +70,8 @@ function Header() {
             <ShoppingBag size={20} />
             {count > 0 && <span className="absolute -top-0.5 -right-0.5 grid min-w-5 place-items-center rounded-full bg-brand px-1 text-[11px] font-bold text-white">{count}</span>}
           </button>
-          {/* Catálogo en PDF: el servidor lo arma en el momento. En pantallas anchas va en la esquina derecha, junto al carrito */}
-          <a href={`${API_URL}/api/catalogo.pdf`} download aria-label="Descargar catálogo en PDF" title="Descargar catálogo con todos los productos y precios"
-            className="ml-0.5 grid size-10 shrink-0 place-items-center rounded-full bg-brand text-[13px] font-semibold whitespace-nowrap text-white transition hover:bg-brand-dark min-[95rem]:absolute min-[95rem]:top-1/2 min-[95rem]:right-2 min-[95rem]:flex min-[95rem]:h-11 min-[95rem]:w-auto min-[95rem]:-translate-y-1/2 min-[95rem]:gap-1.5 min-[95rem]:px-3">
-            <FileDown size={17} /><span className="hidden min-[95rem]:inline">Catálogo PDF</span>
-          </a>
+          {/* En pantallas anchas va en la esquina derecha, junto al carrito */}
+          <CatalogMenu />
         </div>
       </div>
 
@@ -93,7 +91,8 @@ function Header() {
                     <span className="size-3 rounded-full" style={{ background: c.color }} />{c.name}
                   </Link>
                 ))}
-                <Link to="/asesor" className="mt-4 btn-brand font-techi tracking-wide">Encuentra tu equipo ideal</Link>
+                <Link to="/arma-tu-pc" className="mt-4 btn-primary font-techi tracking-wide"><Cpu size={18} />Arma tu PC</Link>
+                <Link to="/asesor" className="mt-2 btn-brand font-techi tracking-wide">Encuentra tu equipo ideal</Link>
               </nav>
             </motion.aside>
           </>
@@ -267,6 +266,7 @@ function Footer() {
         <div>
           <p className="mb-3 font-semibold">Tienda</p>
           <ul className="space-y-2 text-sm text-white/60">
+            <li><Link to="/arma-tu-pc" className="hover:text-white">Arma tu PC</Link></li>
             {cats.map((c) => <li key={c.id}><Link to={`/catalogo/${c.id}`} className="hover:text-white">{c.name}</Link></li>)}
           </ul>
         </div>
@@ -308,8 +308,8 @@ export function Layout() {
       <Footer />
       <CartDrawer />
       <CompareBar />
-      <TechiFab />
-      <WhatsAppFab />
+      {/* En «Arma tu PC» taparían el total y los precios; ahí hay un enlace de WhatsApp en la página */}
+      {pathname !== '/arma-tu-pc' && <><TechiFab /><WhatsAppFab /></>}
       <MobileNav />
     </>
   )

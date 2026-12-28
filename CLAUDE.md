@@ -50,7 +50,8 @@ La versión está en `app/package.json` y `server/package.json` (van iguales). C
 | Tema | Archivos |
 |---|---|
 | Encabezado, menú y botón «Catálogo PDF» | `app/src/components/Layout.tsx` |
-| Catálogo PDF (`GET /api/catalogo.pdf`) | `server/src/catalog/` (`pdf.ts` dibuja las páginas) |
+| Catálogos PDF, uno por tipo (`GET /api/catalogo/<categoría>.pdf`; la lista, en `/api/catalogos`) | `server/src/catalog/` (`pdf.ts` dibuja las páginas), `app/src/components/CatalogMenu.tsx` |
+| «Arma tu PC» (`/arma-tu-pc`) | `app/src/pages/BuildPc.tsx`, `app/src/services/pc.ts` (reglas de precio), `app/src/components/pc/`, `server/src/cotizador/publico.ts` |
 | Dibujo y ventana de la ficha técnica | `app/src/components/TechSheet.tsx`, `app/src/lib/techSheet.ts` |
 | PDF de fichas y su sección del panel | `app/src/lib/sheetPdf.tsx`, `app/src/pages/admin/TechSheets.tsx` |
 | Fondo de la ficha | `app/public/ficha/plantilla-12x15.webp` |
@@ -64,6 +65,9 @@ La versión está en `app/package.json` y `server/package.json` (van iguales). C
 ## Decisiones tomadas
 
 - **Catálogo PDF:** solo productos visibles, con stock y con precio. Se rehace solo cuando cambian los datos. Laptops, escritorio y All in One: 1 o 2 por página. Tamaño carta. Laptops, PCs y All in One se separan por uso (Gaming, Diseño, Oficina y Empresa, Estudio y Hogar; manda el primer uso del producto), y cada sección empieza con una hoja separadora con Techi haciendo algo de ese tipo (`server/src/catalog/techi.ts`).
+- **Catálogos por tipo (28 dic, lo pidió el usuario):** no hay catálogo general; el botón pregunta cuál. El de PC de escritorio lleva los equipos base de «Precios de PC».
+- **«Arma tu PC» (28 dic):** misma forma de cotizar que la app móvil (mismos equipos base, fotos y reglas). Un componente sin precio sale «Por confirmar»: no inventar precios. El pedido va por WhatsApp.
+- **Instalador de la app móvil:** se descarga solo desde el panel (App y vendedores), con un enlace que vence a los 15 minutos. La app ya instalada recibe el suyo al sincronizar. `/uploads/app/` no es público.
 - **Botón del catálogo:** en la esquina superior derecha, junto al carrito. Con texto desde 1520 px (`min-[95rem]`), solo ícono en pantallas menores.
 - **Ficha técnica:** 12 × 15 cm, girada, arriba o abajo a la derecha de una hoja carta. El cliente solo la ve; imprimir y descargar es del personal. El PDF puede ser de 2 por hoja carta o de 1 por página.
 - **Productos con precio 0** no se pueden publicar.

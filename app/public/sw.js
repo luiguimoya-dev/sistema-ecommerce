@@ -1,7 +1,7 @@
 // Service worker: red primero, caché como respaldo (permite abrir la tienda sin conexión).
 // Nunca guarda respuestas del panel ni de autenticación (son privadas).
-const CACHE = 'novatech-v2'
-const PRIVATE = ['/api/catalogo.pdf', '/api/admin', '/api/auth', '/api/orders', '/api/cart']
+const CACHE = 'novatech-v3'
+const PRIVATE = ['/api/catalogo', '/api/app', '/api/admin', '/api/auth', '/api/orders', '/api/cart']
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (e) =>
   e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())),

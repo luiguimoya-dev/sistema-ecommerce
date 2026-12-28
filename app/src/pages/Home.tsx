@@ -11,6 +11,8 @@ import { ProductVisual } from '../components/ProductVisual'
 import { Mascot, type MascotMood } from '../components/Mascot'
 import { MiniTechi, type MiniPose } from '../components/MiniTechi'
 import { openTechi } from '../services/assistant'
+import { BuildCards } from '../components/pc/BuildCards'
+import { usePc } from '../services/pc'
 import { SectionHeading, Stars, TrustStrip } from '../components/ui'
 import type { CategoryId, Product } from '../types'
 
@@ -98,6 +100,18 @@ function Categories() {
           )
         })}
       </div>
+    </section>
+  )
+}
+
+function BuildYourPc() {
+  const { data } = usePc()
+  if (!data?.builds.length) return null
+  return (
+    <section className="container-x py-12">
+      <SectionHeading title="Arma tu PC" action={<Link to="/arma-tu-pc" className="btn-brand">Armar la mía <ArrowRight size={16} /></Link>} />
+      <p className="-mt-3 mb-6 max-w-2xl text-ink-soft">Elige un equipo base, cambia los componentes y mira el total al instante.</p>
+      <BuildCards max={8} className="-mx-4 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pb-6 no-scrollbar *:w-72 *:shrink-0 *:snap-start" />
     </section>
   )
 }
@@ -371,6 +385,7 @@ export default function Home() {
       <Hero />
       <section className="container-x"><TrustStrip /></section>
       <Categories />
+      <BuildYourPc />
       <BestSellers />
       <Bundles />
       <WhyUs />

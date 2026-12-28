@@ -3,16 +3,18 @@ import { createRequire } from 'node:module'
 import type { FastifyInstance } from 'fastify'
 import PDFDocument from 'pdfkit'
 import qrcode from 'qrcode-generator'
+import { buildsAsProducts } from '../cotizador/publico.js'
 import { db, toProductDTO } from '../db.js'
 import { siteOrigin } from '../seo.js'
 import { getSettings, type StoreSettings } from '../settings.js'
-import { CYAN, NAVY, PAPER, SKY, TEAL, coverArt, darkArt, logoImage, panelArt, tileArt, type CatalogProduct } from './art.js'
+import { CYAN, NAVY, PAPER, SKY, TEAL, coverArt, cutout, darkArt, logoImage, panelArt, tileArt, type CatalogProduct } from './art.js'
 import { ICONS, WHATSAPP, type IconName } from './icons.js'
 import { DEVICES, catalogSpecs, giftOf, hasUpgrades } from './specs.js'
 import { DIVIDER_PANEL, dividerArt, type TechiKind } from './techi.js'
 
 /**
- * Catálogo en PDF: se arma en el momento con los productos visibles, con stock y con precio.
+ * Catálogos en PDF, uno por tipo de producto (laptops, PC de escritorio…); no hay uno general.
+ * Se arman en el momento con los productos visibles, con stock y con precio. El de PC de escritorio lleva los equipos base de «Precios de PC».
  * Siempre coincide con la base de datos; si nada cambió, se reutiliza el último archivo.
  * Tamaño carta vertical. Laptops, escritorio y All in One: 1 o 2 por página; tablets, impresoras y
  * proyectores: hasta 4; accesorios y demás: hasta 6.
@@ -75,8 +77,8 @@ function paginate(id: string, items: CatalogProduct[]) {
 
 const CAT_ICON: Record<string, IconName> = { laptops: 'laptop', desktops: 'pc-case', 'all-in-one': 'monitor', tablets: 'tablet', printers: 'printer', projectors: 'projector', accessories: 'headphones' }
 
-async function build(products: CatalogProduct[], cats: Category[], s: StoreSettings, origin: string): Promise<Buffer> {
-  const doc = new PDFDocument({ size: [W, H], margin: 0, autoFirstPage: false, info: { Title: `Catálogo ${s.name}`, Author: s.name, Subject: 'Productos disponibles y precios' } })
+async function build(kind: string, warranty: string, products: CatalogProduct[], cats: Category[], s: StoreSettings, origin: string): Promise<Buffer> {
+  const doc = new PDFDocument({ size: [W, H], margin: 0, autoFirstPage: false, info: { Title: `Catálogo de ${kind} · ${s.name}`, Author: s.name, Subject: 'Productos disponibles y precios' } })
   const chunks: Buffer[] = []
   const done = new Promise<Buffer>((ok, bad) => { doc.on('data', (c: Buffer) => chunks.push(c)); doc.on('end', () => ok(Buffer.concat(chunks))); doc.on('error', bad) })
   for (const [k, f] of Object.entries(FONTS)) doc.registerFont(k, require.resolve(f))
@@ -243,7 +245,7 @@ async function build(products: CatalogProduct[], cats: Category[], s: StoreSetti
     const bx = cx + 210, bw = W - M + 8 - bx - 18
     doc.moveTo(bx - 10, top + 9).lineTo(bx - 10, strip - 9).lineWidth(0.6).stroke(TEAL)
     const perks: [IconName, string][] = [
-      ['shield-check', `Garantía de ${s.warrantyMonths} meses`],
+      ['shield-check', `Garantía de ${warranty}`],
       ...(payText ? [['hand-coins', `Pago: ${payText}`] as [IconName, string]] : []),
       ['message-circle', 'Asesoría sin costo'],
     ]
@@ -300,8 +302,8 @@ async function build(products: CatalogProduct[], cats: Category[], s: StoreSetti
   }
   const model = (p: CatalogProduct) => p.specs.Modelo?.trim() ?? ''
   /** El mensaje lleva modelo y procesador: hay equipos con el mismo nombre */
-  const orderLink = (p: CatalogProduct) => wa(`Hola ${s.name}, quiero: ${clean([clean(p.name).toLowerCase().startsWith(p.brand.toLowerCase()) ? '' : p.brand, p.name, model(p), DEVICES.includes(p.category) ? p.specs.Procesador ?? '' : ''].join(' '))}`)
-  const productUrl = (p: CatalogProduct) => (local ? orderLink(p) : `${origin}/producto/${p.slug}`)
+  const orderLink = (p: CatalogProduct) => wa(`Hola ${s.name}, quiero: ${clean(p.id.startsWith('pc-') ? p.name : [clean(p.name).toLowerCase().startsWith(p.brand.toLowerCase()) ? '' : p.brand, p.name, model(p), DEVICES.includes(p.category) ? p.specs.Procesador ?? '' : ''].join(' '))}`)
+  const productUrl = (p: CatalogProduct) => (local ? orderLink(p) : `${origin}/${p.slug.startsWith('arma-tu-pc') ? '' : 'producto/'}${p.slug}`)
   /** Etiqueta honesta: la que puso la tienda, o stock bajo real */
   const labelOf = (p: CatalogProduct) => (p.stock <= 3 ? (p.stock === 1 ? 'Última unidad' : `Últimas ${p.stock} unidades`) : p.badges.find((b) => b !== 'Oferta' || saving(p) > 0) ?? '')
 
@@ -454,10 +456,10 @@ async function build(products: CatalogProduct[], cats: Category[], s: StoreSetti
   for (const p of ranked) if (hero.length < 3 && !hero.some((x) => x.category === p.category)) hero.push(p)
 
   newPage()
-  image(await coverArt(hero, W, H), 0, 0, W, H)
+  image(await coverArt(await Promise.all(hero.map(cutout)), W, H), 0, 0, W, H)
   brand(M, 32, 58, 27, NAVY, TEAL)
   doc.moveTo(M, 106).lineTo(M + 40, 106).moveTo(M + 178, 106).lineTo(M + 218, 106).lineWidth(0.8).stroke(INK)
-  text('Catálogo de productos', M + 44, 101, { size: 10, w: 130, align: 'center' })
+  text(`Catálogo de ${kind}`, M + 44, 101, { size: 10, min: 7.5, w: 130, align: 'center' })
   text('TU PRÓXIMO', M, 138, { font: 'head', size: 58, color: NAVY, w: 320 })
   text('EQUIPO', M, 194, { font: 'head', size: 58, color: TEAL, w: 320 })
   text('ESTÁ AQUÍ', M, 252, { font: 'head', size: 58, color: NAVY, w: 320 })
@@ -467,7 +469,7 @@ async function build(products: CatalogProduct[], cats: Category[], s: StoreSetti
 
   // Tarjeta de beneficios
   const benefits: [IconName, string, string][] = [
-    ['shield-check', 'Garantía', `${s.warrantyMonths} meses`],
+    ['shield-check', 'Garantía', warranty],
     ['tag', `${products.length} productos`, 'con precio al día'],
     ...(payText ? [['hand-coins', 'Pago fácil', payText.replace(/^./, (c) => c.toUpperCase())] as [IconName, string, string]] : []),
     ['message-circle', 'Asesoría', 'por WhatsApp'],
@@ -632,30 +634,56 @@ async function build(products: CatalogProduct[], cats: Category[], s: StoreSetti
   return done
 }
 
-let last: { key: string; pdf: Promise<Buffer> } | null = null
+/** El último PDF de cada tipo */
+const last = new Map<string, { key: string; pdf: Promise<Buffer> }>()
+const available = { active: true, stock: { gt: 0 }, price: { gt: 0 } }
+const title = (c: { id: string; name: string }) => (c.id === 'desktops' ? 'PC de escritorio' : c.name)
 
 export async function catalogRoutes(app: FastifyInstance) {
-  app.get('/api/catalogo.pdf', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (req, reply) => {
-    const [rows, cats, s] = await Promise.all([
-      db.product.findMany({ where: { active: true, stock: { gt: 0 }, price: { gt: 0 } }, orderBy: [{ price: 'desc' }, { name: 'asc' }] }),
-      db.category.findMany({ orderBy: { sortOrder: 'asc' }, select: { id: true, name: true, description: true } }),
+  /** Tipos que tienen algo para mostrar: son las opciones del botón «Catálogo PDF» */
+  app.get('/api/catalogos', async () => {
+    const [cats, counts, builds] = await Promise.all([
+      db.category.findMany({ orderBy: { sortOrder: 'asc' }, select: { id: true, name: true } }),
+      db.product.groupBy({ by: ['categoryId'], where: available, _count: true }),
+      buildsAsProducts(''),
+    ])
+    return cats.map((c) => ({ id: c.id, name: title(c), count: (counts.find((x) => x.categoryId === c.id)?._count ?? 0) + (c.id === 'desktops' ? builds.length : 0) })).filter((c) => c.count)
+  })
+
+  // El catálogo general ya no existe: un enlace antiguo lleva a la tienda
+  app.get('/api/catalogo.pdf', (_req, reply) => reply.redirect('/catalogo'))
+
+  app.get('/api/catalogo/:tipo.pdf', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (req, reply) => {
+    const { tipo } = req.params as { tipo: string }
+    const [cat, rows, s] = await Promise.all([
+      db.category.findUnique({ where: { id: tipo }, select: { id: true, name: true, description: true } }),
+      db.product.findMany({ where: { ...available, categoryId: tipo }, orderBy: [{ price: 'desc' }, { name: 'asc' }] }),
       getSettings(),
     ])
-    if (!rows.length) return reply.code(404).send({ error: 'Todavía no hay productos disponibles para el catálogo' })
-    const origin = siteOrigin(req)
-    const day = longDate(new Date())
+    const products: CatalogProduct[] = rows.map((r) => toProductDTO(r))
+    const builds = cat?.id === 'desktops' ? await buildsAsProducts(s.name) : []
+    products.push(...builds)
+    products.sort((a, b) => b.price - a.price)
+    if (!cat || !products.length) return reply.code(404).send({ error: 'Todavía no hay productos disponibles para ese catálogo' })
+    // Los equipos armados tienen su propia garantía, distinta a la general de la tienda
+    const own = new Set(builds.map((b) => b.id.replace(/^pc-/, '')))
+    const months = own.size && !rows.length ? [...new Set((await db.pcBuild.findMany({ where: { id: { in: [...own] } }, select: { warrantyMonths: true } })).map((b) => b.warrantyMonths))] : []
+    const warranty = months.length === 1 && months[0] > 0 ? `${months[0]} meses en hardware` : `${s.warrantyMonths} meses`
+    const description = builds.length ? 'Equipos completos, listos para usar. Imágenes de referencia.' : cat.description
+    const name = title(cat), origin = siteOrigin(req)
     // La huella cambia con cualquier producto, categoría, dato de la tienda o día: entonces se arma de nuevo
-    const key = createHash('sha1').update(JSON.stringify([rows, cats, s, origin, day])).digest('hex')
-    if (last?.key !== key) {
-      const pdf = build(rows.map((r) => toProductDTO(r)), cats, s, origin)
-      last = { key, pdf }
-      pdf.catch(() => { if (last?.key === key) last = null })
+    const key = createHash('sha1').update(JSON.stringify([products, cat, warranty, s, origin, longDate(new Date())])).digest('hex')
+    if (last.get(tipo)?.key !== key) {
+      const pdf = build(name.replace(/^(?!PC|All)./, (c) => c.toLowerCase()), warranty, products, [{ ...cat, name, description }], s, origin)
+      last.set(tipo, { key, pdf })
+      pdf.catch(() => { if (last.get(tipo)?.key === key) last.delete(tipo) })
     }
-    const pdf = await last!.pdf
-    const name = `Catalogo-${s.name.normalize('NFD').replace(/[^a-zA-Z0-9]+/g, '')}-${new Date().toLocaleDateString('en-CA', { timeZone: 'America/La_Paz' })}.pdf`
+    const pdf = await last.get(tipo)!.pdf
+    const word = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-zA-Z0-9]+/g, '-')
+    const file = `Catalogo-${word(name)}-${word(s.name)}-${new Date().toLocaleDateString('en-CA', { timeZone: 'America/La_Paz' })}.pdf`
     return reply
       .header('Content-Type', 'application/pdf')
-      .header('Content-Disposition', `attachment; filename="${name}"`)
+      .header('Content-Disposition', `attachment; filename="${file}"`)
       .header('Cache-Control', 'no-store')
       .send(pdf)
   })

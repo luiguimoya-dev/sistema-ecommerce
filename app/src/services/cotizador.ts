@@ -32,13 +32,13 @@ export interface Quote {
 export const quoteCode = (n: number) => `COT-${String(n).padStart(5, '0')}`
 
 export interface Seller { id: string; name: string; username: string | null; role: string; active: boolean; lastSeenAt: string | null; quotes: number }
-export interface AppRelease { version: string; token: string; size: number; at: string }
+export interface AppRelease { version: string; /** vence a los 15 minutos */ url: string; size: number; at: string }
 
 export const useQuotes = (p: { q?: string; status?: string; seller?: string; page: number }) =>
   useQuery({ queryKey: ['admin', 'quotes', p], queryFn: () => api<Paginated<Quote>>(`/api/admin/quotes${toQueryString(p)}`), placeholderData: keepPreviousData, refetchInterval: 30_000 })
 export const usePcCatalog = () => useQuery({ queryKey: ['admin', 'pc'], queryFn: () => api<PcCatalog>('/api/admin/pc') })
 export const useSellers = () => useQuery({ queryKey: ['admin', 'sellers'], queryFn: () => api<Seller[]>('/api/admin/sellers') })
-export const useAppRelease = () => useQuery({ queryKey: ['admin', 'app'], queryFn: () => api<{ release: AppRelease | null }>('/api/admin/app') })
+export const useAppRelease = () => useQuery({ queryKey: ['admin', 'app'], queryFn: () => api<{ release: AppRelease | null }>('/api/admin/app'), staleTime: 0, refetchInterval: 10 * 60_000, refetchOnWindowFocus: true })
 
 /** Guardar, cambiar o borrar en el panel, y volver a leer la lista que cambió */
 export function useCotizador<T = unknown>(list: 'quotes' | 'pc' | 'sellers' | 'app') {

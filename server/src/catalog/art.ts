@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import sharp, { type OverlayOptions } from 'sharp'
 import type { toProductDTO } from '../db.js'
+import { comboImage } from '../cotizador/publico.js'
 import { UPLOAD_DIR } from '../routes/admin.js'
 import { DRAW } from './illustrations.js'
 
@@ -33,9 +34,9 @@ export function uploadPath(url?: string) {
 async function productImage(p: CatalogProduct, boxW: number, boxH: number) {
   const size = { width: Math.round(boxW * SCALE), height: Math.round(boxH * SCALE), fit: 'inside' as const }
   for (const url of p.images) {
-    const file = uploadPath(url)
-    if (!file) continue
     try {
+      const file = url.startsWith('combo:') ? await comboImage(url, uploadPath) : uploadPath(url)
+      if (!file) continue
       const src = sharp(file).rotate()
       const opaque = (await src.clone().stats()).isOpaque
       const trimmed = await src.trim({ threshold: 12 }).toBuffer().catch(() => sharp(file).rotate().toBuffer())
@@ -53,6 +54,16 @@ async function productImage(p: CatalogProduct, boxW: number, boxH: number) {
   const trimmed = await sharp(Buffer.from(art)).trim().toBuffer()
   const { data, info } = await sharp(trimmed).resize(size).png().toBuffer({ resolveWithObject: true })
   return { data, w: info.width, h: info.height, opaque: false }
+}
+
+/** Para la portada: solo fotos recortadas. Una foto con fondo se vería oscura, y ahí va mejor la ilustración */
+export async function cutout(p: CatalogProduct): Promise<CatalogProduct> {
+  const images: string[] = []
+  for (const url of p.images) {
+    const file = url.startsWith('combo:') ? null : uploadPath(url)
+    if (url.startsWith('combo:') || (file && (await sharp(file).stats().catch(() => null))?.isOpaque === false)) images.push(url)
+  }
+  return { ...p, images }
 }
 
 /** Pone el producto (con sombra en el piso) centrado en cx, cy sobre un fondo SVG y devuelve un JPEG */

@@ -1,6 +1,6 @@
 import { useMemo, useState, type ChangeEvent, type FormEvent } from 'react'
 import qrcode from 'qrcode-generator'
-import { Copy, Download, KeyRound, Smartphone, Upload, UserPlus, X } from 'lucide-react'
+import { Download, KeyRound, Smartphone, Upload, UserPlus, X } from 'lucide-react'
 import { API_URL } from '../../lib/api'
 import { cx } from '../../lib/format'
 import { useAppRelease, useCotizador, useSellers, type Seller } from '../../services/cotizador'
@@ -87,9 +87,8 @@ function Installer({ isAdmin }: { isAdmin: boolean }) {
   const upload = useCotizador('app')
   const [file, setFile] = useState<File | null>(null)
   const [version, setVersion] = useState('')
-  const [copied, setCopied] = useState(false)
   const r = data?.release
-  const link = r ? `${API_URL || location.origin}/api/app/descargar/${r.token}` : ''
+  const link = r ? `${API_URL || location.origin}${r.url}` : ''
   const qr = useMemo(() => {
     if (!link) return ''
     const q = qrcode(0, 'M')
@@ -119,12 +118,11 @@ function Installer({ isAdmin }: { isAdmin: boolean }) {
             <>
               <p className="mt-1 text-sm text-white/80">Versión {r.version} · {Math.round(r.size / 1048576)} MB · {new Date(r.at).toLocaleDateString('es-BO')}</p>
               <ol className="mt-3 list-inside list-decimal space-y-1 text-sm text-white/90">
-                <li>Escanea el código con el celular o la tablet Android.</li>
+                <li>Escanea el código con el celular o la tablet Android. Cambia solo cada pocos minutos.</li>
                 <li>Abre el archivo descargado y acepta instalar.</li>
                 <li>Entra con el usuario del vendedor.</li>
               </ol>
               <div className="mt-4 flex flex-wrap gap-2">
-                <button onClick={() => void navigator.clipboard.writeText(link).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000) })} className="flex items-center gap-2 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-ink"><Copy size={16} />{copied ? 'Copiado' : 'Copiar enlace'}</button>
                 <a href={link} className="flex items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-sm font-semibold hover:bg-white/25"><Download size={16} />Descargar</a>
               </div>
             </>

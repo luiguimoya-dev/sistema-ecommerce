@@ -1,9 +1,11 @@
 import type { FastifyInstance } from 'fastify'
+import { createReadStream } from 'node:fs'
+import { stat } from 'node:fs/promises'
 import { z } from 'zod'
 import { db } from '../db.js'
 import { checkLogin } from '../routes/admin.js'
 import { bump, getPcCatalog, mergeCatalog, quoteDTO, quoteInput, saveQuote } from './datos.js'
-import { getRelease } from './instalador.js'
+import { canDownload, downloadUrl, getRelease, releasePath } from './instalador.js'
 
 const PAGE = 200
 const RESERVE = 10
@@ -63,16 +65,18 @@ export async function cotizadorAppRoutes(app: FastifyInstance) {
       more: changed.length === PAGE,
       numbers: Array.from({ length: need }, (_, i) => last - need + 1 + i),
       catalog: catalog.version === body.catalogVersion ? null : catalog,
-      release: release && { version: release.version, url: `/api/app/descargar/${release.token}` },
+      release: release && { version: release.version, url: downloadUrl(release, 60) },
     }
   })
 
   app.post('/api/app/catalog/merge', { onRequest: [app.authenticateApp, app.requireAdmin], bodyLimit: 4 * 1024 * 1024 }, async (req) => mergeCatalog(req.body))
 
-  // Enlace fijo y difícil de adivinar para instalar la app: siempre lleva a la versión más nueva
-  app.get('/api/app/descargar/:token', async (req, reply) => {
+  // Solo funciona con un enlace vigente, que se genera en el panel
+  app.get('/api/app/descargar/:token', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (req, reply) => {
     const r = await getRelease()
-    if (!r || (req.params as { token: string }).token !== r.token) return reply.code(404).send({ error: 'Ese enlace ya no funciona. Pide uno nuevo en la tienda.' })
-    return reply.header('Cache-Control', 'no-store').redirect(`/uploads/app/${r.file}`)
+    const file = r && canDownload(r, (req.params as { token: string }).token) ? await stat(releasePath(r)).catch(() => null) : null
+    if (!r || !file) return reply.code(404).send({ error: 'Este enlace ya venció. La app se descarga desde el panel de administración.' })
+    return reply.header('Cache-Control', 'no-store').header('Content-Length', file.size).header('Content-Disposition', `attachment; filename="Cotizador-NovaTech-${r.version}.apk"`)
+      .type('application/vnd.android.package-archive').send(createReadStream(releasePath(r)))
   })
 }

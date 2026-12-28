@@ -18,6 +18,7 @@ import { techiAdminRoutes } from './techiLearning.js'
 import { catalogRoutes } from './catalog/pdf.js'
 import { cotizadorAdminRoutes } from './cotizador/panel.js'
 import { cotizadorAppRoutes } from './cotizador/app.js'
+import { pcPublicRoutes } from './cotizador/publico.js'
 import { adminRoutes, authRoutes, UPLOAD_DIR } from './routes/admin.js'
 
 export async function buildApp() {
@@ -33,7 +34,9 @@ export async function buildApp() {
 
   mkdirSync(UPLOAD_DIR, { recursive: true })
   // Las imágenes subidas tienen nombre único: el navegador puede guardarlas 1 año sin volver a pedirlas
-  await app.register(fstatic, { root: UPLOAD_DIR, prefix: '/uploads/', decorateReply: false, maxAge: '365d', immutable: true })
+  await app.register(fstatic, { root: UPLOAD_DIR, prefix: '/uploads/', decorateReply: false,
+    // El instalador de la app no es público: se descarga solo con un enlace del panel
+    allowedPath: (path) => !/(^|[\\/])app([\\/]|$)/i.test(path), maxAge: '365d', immutable: true })
 
   // Si la tienda está compilada (app/dist), el mismo servidor la sirve: un solo despliegue.
   const webDist = join(process.cwd(), '..', 'app', 'dist')
@@ -54,7 +57,7 @@ export async function buildApp() {
       app.get('/cotizador/', (_req, reply) => reply.header('Cache-Control', 'no-cache').sendFile('cotizador/index.html'))
     }
     app.setNotFoundHandler((req, reply) =>
-      req.url.startsWith('/api/')
+      /^\/(api|uploads)\//.test(req.url)
         ? reply.code(404).send({ error: 'Ruta no encontrada' })
         // index.html con título, descripción y vista previa de la página (productos incluidos) para Google y WhatsApp
         : renderIndex(req, webDist).then((html) => reply.type('text/html; charset=utf-8').header('Cache-Control', 'no-cache').send(html)),
@@ -78,6 +81,7 @@ export async function buildApp() {
   await app.register(assistantRoutes)
   await app.register(seoRoutes)
   await app.register(catalogRoutes)
+  await app.register(pcPublicRoutes)
   await app.register(authRoutes)
   await app.register(adminRoutes)
   await app.register(techiAdminRoutes)
