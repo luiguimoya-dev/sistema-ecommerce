@@ -31,7 +31,7 @@ export function uploadPath(url?: string) {
 }
 
 /** Producto recortado y ajustado a una caja; `opaque` = foto sin transparencia (fondo blanco, por ejemplo) */
-async function productImage(p: CatalogProduct, boxW: number, boxH: number) {
+export async function productImage(p: CatalogProduct, boxW: number, boxH: number) {
   const size = { width: Math.round(boxW * SCALE), height: Math.round(boxH * SCALE), fit: 'inside' as const }
   for (const url of p.images) {
     try {

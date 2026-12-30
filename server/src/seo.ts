@@ -5,6 +5,7 @@ import sharp, { type OverlayOptions } from 'sharp'
 import { db, toProductDTO } from './db.js'
 import { env } from './env.js'
 import { getSettings } from './settings.js'
+import { storeCard } from './ogStore.js'
 import { UPLOAD_DIR } from './routes/admin.js'
 
 /**
@@ -30,7 +31,7 @@ export async function renderIndex(req: FastifyRequest, webDist: string) {
   const path = req.url.split('?')[0]
   let title = `${s.name} · Laptops, PCs, impresoras y accesorios con garantía`
   let description = `${s.tagline} Equipos 100% originales con garantía oficial de ${s.warrantyMonths} meses, envío gratis desde ${money(s.freeShippingThreshold)} y asesoría por WhatsApp. ${s.city}.`
-  let image = `${origin}/api/og/tienda.jpg`
+  let image = `${origin}/api/og/tienda.jpg?v=2` // al cambiar el diseño, sube el número: WhatsApp guarda la imagen anterior
   let type = 'website'
   let extra = ''
 
@@ -94,6 +95,7 @@ export async function renderIndex(req: FastifyRequest, webDist: string) {
 
 // ===== Imagen de vista previa (1200x630) con la foto, el nombre y el precio =====
 const ogCache = new Map<string, Buffer>()
+let storeImage: { key: string; jpg: Buffer } | null = null
 
 function card(title: string, subtitle: string, price: string, store: string, ringY = 470) {
   const lines = wrap(title, 22).slice(0, 3)
@@ -122,7 +124,14 @@ export async function seoRoutes(app: FastifyInstance) {
   app.get('/api/og/:file', async (req, reply) => {
     const slug = (req.params as { file: string }).file.replace(/\.jpg$/, '')
     const s = await getSettings()
-    const row = slug === 'tienda' ? null : await db.product.findUnique({ where: { slug } })
+    if (slug === 'tienda') {
+      const rows = await db.product.findMany({ where: { active: true, categoryId: 'laptops', stock: { gt: 0 } }, orderBy: [{ price: 'desc' }, { id: 'asc' }] })
+      const card = { name: s.name, warrantyMonths: s.warrantyMonths, shipping: money(s.freeShippingThreshold), city: s.city }
+      const key = JSON.stringify([card, rows.map((p) => [p.id, p.updatedAt.getTime()])])
+      if (storeImage?.key !== key) storeImage = { key, jpg: await storeCard(card, rows.map(toProductDTO)) }
+      return reply.header('Content-Type', 'image/jpeg').header('Cache-Control', 'public, max-age=3600').send(storeImage.jpg)
+    }
+    const row = await db.product.findUnique({ where: { slug } })
     const key = `${slug}:${row?.updatedAt.getTime() ?? 0}:${s.name}`
     let jpg = ogCache.get(key)
     if (!jpg) {
