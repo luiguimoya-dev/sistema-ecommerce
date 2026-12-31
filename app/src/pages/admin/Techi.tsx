@@ -138,7 +138,7 @@ function Editor({ initial, onCancel, onSave, saving, error }: {
         </label>
         <label className="block space-y-1">
           <span className="text-sm font-semibold">Respuesta</span>
-          <textarea value={answer} onChange={(e) => setAnswer(e.target.value)} rows={6} required maxLength={1200} className="input" placeholder="¡Sí! Emitimos factura con NIT en todas las compras. 🧾" />
+          <textarea value={answer} onChange={(e) => setAnswer(e.target.value)} rows={6} required maxLength={1200} className="input" placeholder="La factura no está incluida en el precio. Consúltanos por WhatsApp. 🧾" />
           <span className="block text-xs text-ink-soft">Usa **texto** para negrita. Un párrafo nuevo (línea en blanco) hace que Techi lo envíe como otro mensaje.</span>
         </label>
         <label className="block space-y-1">

@@ -3,14 +3,13 @@ import { createPortal, flushSync } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { Download, Printer, X } from 'lucide-react'
 import qrcode from 'qrcode-generator'
-import { STORE } from '../config/store'
 import { useAdmin } from '../store/admin'
-import { sheetItems, sheetMissing, sheetTitle, sheetWarranty, type SheetIcon, type SheetItem } from '../lib/techSheet'
+import { describeItem, sheetItems, sheetMissing, sheetTitle, type SheetIcon, type SheetItem } from '../lib/techSheet'
 import type { Product } from '../types'
 
 /**
- * Ficha técnica imprimible. El fondo (Techi, logo, pie) es /ficha/plantilla-12x15.webp; encima se dibujan el
- * nombre, el QR, las características y la garantía de cada producto.
+ * Ficha técnica imprimible. El fondo (Techi y logo) es /ficha/fondo-12x15.webp; encima se dibujan el
+ * nombre, el QR y las características de cada producto, lo más grandes posible.
  * Se imprime a 12 × 15 cm, girada en horizontal, arriba o abajo a la derecha de una hoja carta.
  */
 const FONT = "'Noto Sans', 'Segoe UI', Arial, sans-serif"
@@ -18,7 +17,7 @@ const NAVY = '#071d49'
 const TEAL = '#12b5bd'
 const EDGE = '5mm' // margen para que la impresora no corte el borde
 
-export const SHEET_BG = '/ficha/plantilla-12x15.webp'
+export const SHEET_BG = '/ficha/fondo-12x15.webp'
 const W = 1086
 const H = 1357.5
 
@@ -41,26 +40,35 @@ function wrap(text: string, max: number, size: number, weight: number) {
   return out
 }
 
-function CardText({ item, x, cy, maxW, maxH }: { item: SheetItem; x: number; cy: number; maxW: number; maxH: number }) {
-  // Prueba tamaños de mayor a menor hasta que todo quepa
-  for (let size = 46; size >= 18; size -= 2) {
+/** Nombre del dato, el dato lo más grande que quepa y su detalle */
+function CardText({ item, product, x, cy, maxW, maxH }: { item: SheetItem; product: Product; x: number; cy: number; maxW: number; maxH: number }) {
+  const d = describeItem(item, product)
+  const { label } = d
+  // Pantalla: 15,6" en grande y la resolución en dos líneas
+  const value = item.icon === 'screen' ? item.main : d.main
+  const extra = d.sub.flatMap((s) => s.split(/\s*\((?=\d+ x \d+\))/).map((t) => t.replace(/^(\d+ x \d+)\)$/, '$1')))
+  const LABEL = 27
+  const labels = wrap(label.toUpperCase(), maxW, LABEL, 700)
+  const layout = (size: number) => {
     // El texto secundario se achica por su cuenta: una palabra larga no reduce el dato principal
-    let subSize = Math.max(17, Math.round(size * 0.78))
-    while (subSize > 17 && item.sub.some((s) => s.split(/s+/).some((w) => width(w, subSize, 400) > maxW))) subSize--
-    const main = wrap(item.main, maxW, size, 700)
-    const sub = item.sub.flatMap((s) => wrap(s, maxW, subSize, 400))
-    const fits = main.every((l) => width(l, size, 700) <= maxW)
-    const height = main.length * size * 1.14 + sub.length * subSize * 1.22
-    if ((!fits || height > maxH || main.length > 3) && size > 18) continue
-    let y = cy - height / 2
-    return (
-      <g fontFamily={FONT} fill={NAVY}>
-        {main.map((l, i) => { y += size * 1.14; return <text key={`m${i}`} x={x} y={y - size * 0.26} fontSize={size} fontWeight={700}>{l}</text> })}
-        {sub.map((l, i) => { y += subSize * 1.22; return <text key={`s${i}`} x={x} y={y - subSize * 0.3} fontSize={subSize}>{l}</text> })}
-      </g>
-    )
+    let subSize = Math.min(38, Math.max(22, Math.round(size * 0.68)))
+    while (subSize > 22 && extra.some((s) => s.split(/\s+/).some((w) => width(w, subSize, 600) > maxW))) subSize--
+    const main = wrap(value, maxW, size, 800)
+    const sub = extra.flatMap((s) => wrap(s, maxW, subSize, 600))
+    const height = labels.length * LABEL * 1.25 + main.length * size * 1.1 + sub.length * subSize * 1.22
+    return { size, subSize, main, sub, height, fits: height <= maxH && main.length <= 4 && main.every((l) => width(l, size, 800) <= maxW) }
   }
-  return null
+  // De todos los tamaños que caben, el más grande; partir en más líneas solo si se gana bastante
+  const sizes = Array.from({ length: 25 }, (_, i) => 68 - i * 2).map(layout)
+  const best = sizes.filter((o) => o.fits).sort((a, b) => b.size - b.main.length * 14 - (a.size - a.main.length * 14))[0] ?? sizes.at(-1)!
+  let y = cy - best.height / 2
+  return (
+    <g fontFamily={FONT} fill={NAVY}>
+      {labels.map((l, i) => { y += LABEL * 1.25; return <text key={`l${i}`} x={x} y={y - LABEL * 0.35} fontSize={LABEL} fontWeight={700} fill="#0094b3" letterSpacing="0.5">{l}</text> })}
+      {best.main.map((l, i) => { y += best.size * 1.1; return <text key={`m${i}`} x={x} y={y - best.size * 0.24} fontSize={best.size} fontWeight={800}>{l}</text> })}
+      {best.sub.map((l, i) => { y += best.subSize * 1.22; return <text key={`s${i}`} x={x} y={y - best.subSize * 0.3} fontSize={best.subSize} fontWeight={600}>{l}</text> })}
+    </g>
+  )
 }
 
 // ===== Iconos (caja de 160 × 150, centrada en 0,0) =====
@@ -190,9 +198,9 @@ export function SheetArt({ product, selections, className }: { product: Product;
   }, [product.slug])
 
   const rows = Math.max(1, Math.ceil(items.length / 2))
-  const top = 510
-  const gap = 20
-  const h = (958 - top - gap * (rows - 1)) / rows
+  const top = 504
+  const gap = 18
+  const h = (1322 - top - gap * (rows - 1)) / rows
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className={className} role="img" aria-label={`Ficha técnica de ${product.name}`}>
@@ -203,24 +211,19 @@ export function SheetArt({ product, selections, className }: { product: Product;
       {items.map((item, i) => {
         const wide = i === items.length - 1 && items.length % 2 === 1
         const col = i % 2
-        const x = col ? 563 : 43
-        const w = wide ? 1003 : col ? 483 : 502
+        const x = col ? 552 : 34
+        const w = wide ? 1018 : 500
         const y = top + Math.floor(i / 2) * (h + gap)
         const cy = y + h / 2
-        const scale = Math.min(1, (h - 16) / 160)
+        const scale = Math.min(1.04, (h - 16) / 160)
         return (
           <g key={i}>
-            <rect x={x} y={y} width={w} height={h} rx="32" fill="#edf3ff" />
-            <g transform={`translate(${x + 106} ${cy}) scale(${scale})`}><Icon item={item} /></g>
-            <line x1={x + 208} x2={x + 208} y1={cy - h * 0.35} y2={cy + h * 0.35} stroke={TEAL} strokeWidth="4" strokeLinecap="round" />
-            <CardText item={item} x={x + 230} cy={cy} maxW={w - 230 - 16} maxH={h - 22} />
+            <rect x={x} y={y} width={w} height={h} rx="32" fill="#fff" stroke="#bfe3ef" strokeWidth="3" />
+            <g transform={`translate(${x + 98} ${cy}) scale(${scale})`}><Icon item={item} /></g>
+            <CardText item={item} product={product} x={x + 196} cy={cy} maxW={w - 196 - 14} maxH={h - 24} />
           </g>
         )
       })}
-      <g fontFamily={FONT} fontSize="33" fontWeight="600">
-        <text x="181" y="1066" fill="#fff">Garantía</text>
-        <text x="181" y="1104" fill="#22cfd0">{sheetWarranty(product, STORE.warrantyMonths)}</text>
-      </g>
     </svg>
   )
 }
@@ -229,7 +232,7 @@ export function SheetArt({ product, selections, className }: { product: Product;
 export function sheetAssets() {
   const img = new Image()
   img.src = SHEET_BG
-  const fonts = ['400 30px', '600 30px', '700 30px', 'italic 400 30px', 'italic 800 30px'].map((f) => document.fonts.load(`${f} 'Noto Sans'`))
+  const fonts = ['400 30px', '600 30px', '700 30px', '800 30px', 'italic 400 30px', 'italic 800 30px'].map((f) => document.fonts.load(`${f} 'Noto Sans'`))
   return Promise.race([Promise.allSettled([...fonts, img.decode()]), new Promise((r) => setTimeout(r, 4000))])
 }
 

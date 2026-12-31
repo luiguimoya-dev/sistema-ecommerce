@@ -58,7 +58,7 @@ export function SectionHeading({ eyebrow, title, action, className }: { eyebrow?
 
 const trustItems = () => [
   { icon: ShieldCheck, title: `Garantía oficial ${STORE.warrantyMonths} meses`, text: 'Productos 100% originales y sellados' },
-  { icon: Truck, title: 'Envío rápido y asegurado', text: `Gratis desde ${money(STORE.freeShippingThreshold)}` },
+  { icon: Truck, title: 'Envío rápido y asegurado', text: 'A domicilio o retiro gratis en tienda' },
   { icon: QrCode, title: 'Paga como prefieras', text: paymentsText() },
   { icon: Headphones, title: 'Soporte técnico experto', text: 'Te asesoramos antes y después' },
 ]
@@ -82,7 +82,7 @@ export function TrustStrip({ compact }: { compact?: boolean }) {
 export function Guarantees() {
   return (
     <ul className="space-y-2 text-sm">
-      <li className="flex items-center gap-2"><BadgeCheck size={16} className="text-mint" /> Producto original con factura</li>
+      <li className="flex items-center gap-2"><BadgeCheck size={16} className="text-mint" /> Producto original y sellado</li>
       <li className="flex items-center gap-2"><ShieldCheck size={16} className="text-mint" /> {STORE.warrantyMonths} meses de garantía oficial</li>
       <li className="flex items-center gap-2"><RotateCcw size={16} className="text-mint" /> {STORE.returnDays} días para cambios sin preguntas</li>
     </ul>

@@ -4,6 +4,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { AnimatePresence, motion } from 'motion/react'
 import { Search, ShoppingBag, Heart, Menu, X, Home, LayoutGrid, Sparkles, Minus, Plus, Trash2, MessageCircle, Lock, GitCompareArrows, Cpu, MapPin, Clock, Phone, Mail } from 'lucide-react'
 import { STORE } from '../config/store'
+import { shippingText } from '../lib/format'
 import { cartTotals, useCart, useLists } from '../store/shop'
 import { useCategories, useProducts, useProductsByIds } from '../services/catalog'
 import { cx, money, whatsappLink } from '../lib/format'
@@ -106,8 +107,6 @@ function CartDrawer() {
   const { items, open, setOpen, setQty, remove } = useCart()
   const add = useCart((s) => s.add)
   const { subtotal } = cartTotals(items)
-  const left = STORE.freeShippingThreshold - subtotal
-  const progress = Math.min(100, (subtotal / STORE.freeShippingThreshold) * 100)
   const cartIds = items.map((i) => i.productId)
   const { data: cartProducts = [] } = useProductsByIds(cartIds)
   const { data: accessories } = useProducts({ category: 'accessories', sort: 'rating' }, 6)
@@ -125,14 +124,7 @@ function CartDrawer() {
               <button onClick={() => setOpen(false)} aria-label="Cerrar carrito"><X /></button>
             </div>
 
-            <div className="border-b border-line bg-white p-5">
-              <p className="mb-2 text-sm font-medium">
-                {left > 0 ? <>Te faltan <b className="text-brand">{money(left)}</b> para el <b>envío gratis</b> 🚚</> : <>🎉 ¡Tienes <b className="text-mint">envío gratis</b>!</>}
-              </p>
-              <div className="h-2 overflow-hidden rounded-full bg-line">
-                <motion.div className={cx('h-full rounded-full', left > 0 ? 'bg-brand' : 'bg-mint')} animate={{ width: `${progress}%` }} />
-              </div>
-            </div>
+            <p className="border-b border-line bg-white px-5 py-4 text-sm">🚚 <b>{shippingText()}</b> · Retiro gratis en tienda</p>
 
             <div className="flex-1 overflow-y-auto p-5">
               {items.length === 0 ? (

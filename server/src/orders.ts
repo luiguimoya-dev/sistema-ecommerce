@@ -80,7 +80,7 @@ export async function priceCart(input: z.infer<typeof quoteSchema>, tx: Tx = db)
   const discount = applied.reduce((s, a) => s + a.amount, 0)
   const afterDiscount = subtotal - discount
   const settings = await getSettings()
-  const shipping = input.delivery === 'pickup' || afterDiscount >= settings.freeShippingThreshold ? 0 : settings.shippingCost
+  const shipping = input.delivery === 'pickup' ? 0 : settings.shippingCost
 
   return { lines, subtotal, discount, bundles: applied, shipping, total: afterDiscount + shipping }
 }

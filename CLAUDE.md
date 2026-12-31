@@ -54,7 +54,7 @@ La versión está en `app/package.json` y `server/package.json` (van iguales). C
 | «Arma tu PC» (`/arma-tu-pc`) | `app/src/pages/BuildPc.tsx`, `app/src/services/pc.ts` (reglas de precio), `app/src/components/pc/`, `server/src/cotizador/publico.ts` |
 | Dibujo y ventana de la ficha técnica | `app/src/components/TechSheet.tsx`, `app/src/lib/techSheet.ts` |
 | PDF de fichas y su sección del panel | `app/src/lib/sheetPdf.tsx`, `app/src/pages/admin/TechSheets.tsx` |
-| Fondo de la ficha | `app/public/ficha/plantilla-12x15.webp` |
+| Fondo de la ficha | `app/public/ficha/fondo-12x15.webp` |
 | Techi básico y lo que aprende | `server/src/assistantBasic.ts`, `server/src/techiLearning.ts` |
 | Datos de la tienda (por defecto) | `server/src/settings.ts`, `app/src/config/store.ts` |
 | Actualizar desde la hoja: laptops, impresoras (IMPRESORAS), monitores y gabinetes (PC ESCRITORIO) | `server/src/sheetImport.ts`, `app/src/pages/admin/SheetSync.tsx` (/admin/productos/hoja); `server/prisma/importar-laptops.ts` hace lo mismo en la base de esta PC |
@@ -69,7 +69,9 @@ La versión está en `app/package.json` y `server/package.json` (van iguales). C
 - **«Arma tu PC» (28 dic):** misma forma de cotizar que la app móvil (mismos equipos base, fotos y reglas). Un componente sin precio sale «Por confirmar»: no inventar precios. El pedido va por WhatsApp.
 - **Instalador de la app móvil:** se descarga solo desde el panel (App y vendedores), con un enlace que vence a los 15 minutos. La app ya instalada recibe el suyo al sincronizar. `/uploads/app/` no es público.
 - **Botón del catálogo:** en la esquina superior derecha, junto al carrito. Con texto desde 1520 px (`min-[95rem]`), solo ícono en pantallas menores.
-- **Ficha técnica:** 12 × 15 cm, girada, arriba o abajo a la derecha de una hoja carta. El cliente solo la ve; imprimir y descargar es del personal. El PDF puede ser de 2 por hoja carta o de 1 por página.
+- **Ficha técnica:** 12 × 15 cm, girada, arriba o abajo a la derecha de una hoja carta. Es solo del personal: el cliente no la ve (30 dic). Sin franja inferior: las características ocupan todo el alto. El PDF puede ser de 2 por hoja carta o de 1 por página.
+- **Envío y factura (30 dic, decisión del usuario):** el envío nunca es gratis (se cobra «Costo de envío» de Configuración) y la factura no está incluida en el precio: no prometer ninguna de las dos.
+- **Frase de venta:** `server/src/pitch.ts` la crea para cada producto si la descripción es la automática; lo escrito a mano en el panel manda.
 - **Productos con precio 0** no se pueden publicar.
 - **Precios en dólares (privado):** con `costUsd`, precio Bs = costo × tipo de cambio × (1 + ganancia %), redondeado hacia arriba a 50 (termina en 00 o 50). Tipo de cambio: dólar paralelo de Binance P2P (dolarapi.com, revisado cada hora) o uno manual, nunca menor al mínimo (12,15, el de compra de la tienda). Ganancia por producto o la de por defecto. Costo, ganancia y tipo de cambio nunca van en rutas públicas: el panel usa `adminDTO`.
 - **Precio oficial de la hoja (8 dic, decisión del usuario):** si la hoja trae PRECIO OFICIAL (Bs), ese es el precio y se borra `costUsd` para que el dólar no lo cambie. La columna sin título que sigue es el precio con descuento (el oficial va tachado); si es más de 10 % menor se ignora y el importador avisa.

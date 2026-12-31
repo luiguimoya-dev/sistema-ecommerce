@@ -160,7 +160,7 @@ server/
 
 Patrones adaptados de Bushbalm, ColourPop, Fenty Beauty, Glossier y Anyday:
 - barra de anuncios rotativa;
-- progreso hacia el envío gratis;
+- costo del envío y retiro gratis en tienda;
 - estrellas y número de reseñas en cada tarjeta;
 - etiquetas (Más vendido, Nuevo, Oferta…);
 - precio tachado con %;

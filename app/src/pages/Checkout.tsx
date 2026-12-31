@@ -90,14 +90,14 @@ export default function Checkout() {
               <input required minLength={3} name="name" placeholder="Nombre completo" className="input sm:col-span-2" autoComplete="name" />
               <input required minLength={7} name="phone" type="tel" placeholder="Celular / WhatsApp" className="input" autoComplete="tel" />
               <input name="email" type="email" placeholder="Correo (opcional)" className="input" autoComplete="email" />
-              <input name="nit" placeholder="NIT / CI para factura (opcional)" className="input sm:col-span-2" />
+              <input name="nit" placeholder="CI / NIT (opcional)" className="input sm:col-span-2" />
             </div>
           </fieldset>
 
           <fieldset className="rounded-3xl bg-white p-6">
             <p className="mb-4 font-display text-xl font-bold">2. Entrega</p>
             <div className="grid gap-3 sm:grid-cols-2">
-              {([['ship', 'Envío a domicilio', `Llega ${deliveryEstimate()}`], ['pickup', 'Retiro en tienda', 'Gratis · listo en 2 horas']] as const).map(([id, label, desc]) => (
+              {([['ship', 'Envío a domicilio', `${STORE.shippingCost ? money(STORE.shippingCost) : 'Costo por coordinar'} · llega ${deliveryEstimate()}`], ['pickup', 'Retiro en tienda', 'Gratis · listo en 2 horas']] as const).map(([id, label, desc]) => (
                 <label key={id} className={cx('cursor-pointer rounded-2xl border-2 p-4 transition', delivery === id ? 'border-ink' : 'border-line')}>
                   <input type="radio" name="delivery" className="sr-only" checked={delivery === id} onChange={() => setDelivery(id)} />
                   <p className="font-semibold">{label}</p><p className="text-xs text-ink-soft">{desc}</p>
@@ -160,7 +160,7 @@ export default function Checkout() {
               {q?.bundles.map((b) => (
                 <div key={b.name} className="flex justify-between font-semibold text-mint"><dt className="flex items-center gap-1"><Tag size={14} />Combo {b.name}</dt><dd>-{money(b.amount)}</dd></div>
               ))}
-              <div className="flex justify-between"><dt>Envío</dt><dd className={cx(q?.shipping === 0 && 'font-semibold text-mint')}>{!q ? '…' : q.shipping === 0 ? 'Gratis' : money(q.shipping)}</dd></div>
+              <div className="flex justify-between"><dt>Envío</dt><dd className={cx(q?.shipping === 0 && delivery === 'pickup' && 'font-semibold text-mint')}>{!q ? '…' : q.shipping === 0 ? (delivery === 'pickup' ? 'Gratis' : 'Por coordinar') : money(q.shipping)}</dd></div>
               <div className="flex justify-between border-t border-line pt-3 text-lg font-bold"><dt>Total</dt><dd>{q ? money(q.total) : '…'}</dd></div>
             </dl>
           )}

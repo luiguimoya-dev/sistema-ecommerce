@@ -324,7 +324,7 @@ function RecentlyViewed() {
 }
 
 const FAQ = [
-  ['¿Los productos son originales?', 'Sí. Somos distribuidores autorizados; todos los equipos llegan sellados, con factura y garantía oficial de la marca.'],
+  ['¿Los productos son originales?', 'Sí. Somos distribuidores autorizados; todos los equipos llegan sellados y con garantía oficial de la marca.'],
   ['¿Cuánto tarda el envío?', 'En la ciudad entregamos en 24 h hábiles. A otros departamentos, de 1 a 3 días hábiles con envío asegurado.'],
   ['¿Qué métodos de pago aceptan?', `Aceptamos ${paymentsText('y', true)}. Al confirmar tu pedido te mostramos cómo pagar.`],
   ['¿Qué pasa si mi equipo falla?', `Tienes ${STORE.warrantyMonths} meses de garantía. Nuestro servicio técnico lo revisa y, si corresponde, lo reparamos o reemplazamos sin costo.`],

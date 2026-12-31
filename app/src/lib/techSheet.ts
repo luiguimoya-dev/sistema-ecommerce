@@ -12,6 +12,7 @@ const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,
 
 /** Orden importa: la primera regla que coincide gana */
 const RULES: [SheetIcon, RegExp][] = [
+  ['printer', /resolucion de impresion/],
   ['light', /lumen|brillo|contraste|lampara/],
   ['battery', /bateria|mah\b|autonomia/],
   ['camera', /camara|webcam/],
@@ -104,7 +105,7 @@ export function sheetItems(product: Product, selections: Record<string, string> 
   for (const [k, v] of specs) {
     if (used.has(k)) continue
     const byKey = classify(k)
-    items.push({ icon: byKey === 'check' ? classify(v) : byKey, main: v, sub: [k] })
+    items.push({ icon: byKey === 'check' && !/^extras/.test(norm(k)) ? classify(v) : byKey, main: v, sub: [k] })
   }
   // Primero los destacados que aportan algo distinto a lo ya mostrado
   const seen = new Set(items.map((i) => i.icon))
@@ -162,19 +163,23 @@ export function sheetMissing(p: Product, selections: Record<string, string> = {}
   ].filter(Boolean) as string[]
 }
 
+const LABELS: Record<SheetIcon, string> = {
+  cpu: 'Procesador', cores: 'Núcleos e hilos', gpu: 'Tarjeta gráfica', ram: 'Memoria RAM', storage: 'Almacenamiento', screen: 'Pantalla', os: 'Sistema', battery: 'Batería',
+  weight: 'Peso y medidas', link: 'Conexión', camera: 'Cámara', printer: 'Impresión', speed: 'Velocidad', light: 'Imagen', audio: 'Sonido', power: 'Energía', check: 'Incluye',
+}
+
+/** Nombre del dato y sus textos sin repetirlo: { Procesador, "Intel Core 5 210H" } */
+export function describeItem(item: SheetItem, product: Product) {
+  // En los datos sueltos, el primer texto secundario es el nombre de la especificación
+  const own = item.sub[0] && item.sub[0] in product.specs ? item.sub[0] : ''
+  const label = own || LABELS[item.icon]
+  const sub = item.sub.filter((s) => s !== label && s !== 'Pulgadas' && norm(s) !== norm(label))
+  return { label, main: item.icon === 'screen' && item.sub[0] === 'Pulgadas' ? `${item.main.replace(/["”']+$/, '')} pulgadas` : item.main, sub }
+}
+
 /** Título de la ficha: nombre a la izquierda y modelo (o marca) a la derecha */
 export function sheetTitle(p: Product) {
   const model = Object.entries(p.specs).find(([k]) => norm(k) === 'modelo')?.[1]
   if (!model) return { left: p.name, right: norm(p.name).startsWith(norm(p.brand)) ? '' : p.brand }
   return { left: norm(p.name).startsWith(norm(p.brand)) ? p.name : `${p.brand} ${p.name}`, right: model }
-}
-
-/** "1 año", "2 años" o "6 meses", según la garantía del producto o la general de la tienda */
-export function sheetWarranty(p: Product, months: number) {
-  const own = Object.entries(p.specs).find(([k]) => norm(k) === 'garantia')?.[1]
-  const m = own?.match(/(\d+)\s*(año|mes)/i)
-  const total = m ? Number(m[1]) * (/a/i.test(m[2][0]) ? 12 : 1) : months
-  if (total <= 0) return 'de fábrica'
-  if (total % 12 === 0) return `de ${total / 12} ${total === 12 ? 'año' : 'años'}`
-  return `de ${total} ${total === 1 ? 'mes' : 'meses'}`
 }

@@ -126,10 +126,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card title="Envíos">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Envío gratis desde (Bs)"><input min={0} {...num(['freeShippingThreshold'])} className="input" /></Field>
-            <Field label="Costo de envío (Bs)"><input min={0} {...num(['shippingCost'])} className="input" /></Field>
-          </div>
+          <Field label="Costo de envío (Bs)" hint="Se cobra en todos los envíos a domicilio. Con 0 dirá «por coordinar»."><input min={0} {...num(['shippingCost'])} className="input" /></Field>
         </Card>
         <Card title="Garantía y cambios">
           <div className="grid gap-3 sm:grid-cols-2">

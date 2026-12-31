@@ -5,7 +5,7 @@ import { Heart, Truck, Store, MessageCircle, Minus, Plus, ChevronRight, BadgeChe
 import { paymentsText, STORE } from '../config/store'
 import { useCategories, useProduct, useSubmitReview } from '../services/catalog'
 import { defaultSelections, unitPrice, useCart, useLists } from '../store/shop'
-import { cx, deliveryEstimate, money, savePct, whatsappLink } from '../lib/format'
+import { cx, deliveryEstimate, money, savePct, shippingText, whatsappLink } from '../lib/format'
 import type { ApiError } from '../lib/api'
 import { ProductGrid, ProductImage } from '../components/ProductCard'
 import { BadgePill, Guarantees, PaymentIcons, Price, SectionHeading, Stars, TrustStrip } from '../components/ui'
@@ -13,8 +13,10 @@ import type { Product } from '../types'
 import NotFound from './NotFound'
 import { videoInfo, type VideoInfo } from '../lib/video'
 import { GIFT_KEY } from '../config/specTemplates'
+import SpecCards from '../components/SpecCards'
+import { useAdmin } from '../store/admin'
 
-// La ficha imprimible se carga solo cuando se abre
+// La ficha imprimible es solo para el personal: se carga cuando se abre
 const TechSheetDialog = lazy(() => import('../components/TechSheet'))
 
 export default function ProductPage() {
@@ -52,7 +54,8 @@ function ProductView({ product, related }: { product: Product; related: Product[
   const { wishlist, compare, toggleWish, toggleCompare, viewed } = useLists()
   const { data: cats = [] } = useCategories()
   const [params] = useSearchParams()
-  const [sheet, setSheet] = useState(params.get('ficha') === '1') // ?ficha=1 abre la ficha directamente
+  const admin = useAdmin((s) => !!s.token)
+  const [sheet, setSheet] = useState(params.get('ficha') === '1') // ?ficha=1 abre la ficha directamente (solo personal)
   const [selections, setSelections] = useState<Record<string, string>>(() => defaultSelections(product))
   const [qty, setQty] = useState(1)
   const [view, setView] = useState(0)
@@ -123,16 +126,14 @@ function ProductView({ product, related }: { product: Product; related: Product[
               <span className="inline-flex items-center gap-1 rounded-full bg-mint/10 px-3 py-1 text-xs font-semibold text-mint"><BadgeCheck size={14} />Producto original</span>
             </div>
             <h1 className="mt-3 text-4xl font-extrabold sm:text-5xl">{product.name}</h1>
-            <button onClick={() => { setTab('reviews'); document.getElementById('detalles')?.scrollIntoView() }} className="mt-3">
-              <Stars rating={product.rating} count={product.reviewCount} size={16} />
-            </button>
-            <p className="mt-4 text-ink-soft">{product.shortDescription}</p>
+            {product.reviewCount > 0 && (
+              <button onClick={() => { setTab('reviews'); document.getElementById('detalles')?.scrollIntoView() }} className="mt-3">
+                <Stars rating={product.rating} count={product.reviewCount} size={16} />
+              </button>
+            )}
+            {product.shortDescription && <p className="mt-3 font-display text-lg leading-snug font-semibold text-balance text-brand-dark sm:text-xl">{product.shortDescription}</p>}
 
-            <ul className="mt-5 grid grid-cols-2 gap-2">
-              {product.highlights.map((h) => (
-                <li key={h} className="flex items-center gap-2 rounded-xl bg-white px-3 py-2.5 text-sm font-medium"><span className="size-1.5 shrink-0 rounded-full bg-brand" />{h}</li>
-              ))}
-            </ul>
+            <SpecCards product={product} selections={selections} />
 
             <div className="mt-6">
               <Price price={price} compareAt={compareAt} size="lg" />
@@ -158,8 +159,8 @@ function ProductView({ product, related }: { product: Product; related: Product[
               </div>
             ))}
 
-            <button type="button" onClick={() => setSheet(true)} className="btn-ghost mt-6"><FileText size={16} className="text-brand" />Ver ficha técnica</button>
-            {sheet && <Suspense fallback={null}><TechSheetDialog product={product} selections={selections} onClose={() => setSheet(false)} /></Suspense>}
+            {admin && <button type="button" onClick={() => setSheet(true)} className="btn-ghost mt-6"><FileText size={16} className="text-brand" />Ver ficha técnica (solo personal)</button>}
+            {admin && sheet && <Suspense fallback={null}><TechSheetDialog product={product} selections={selections} onClose={() => setSheet(false)} /></Suspense>}
 
             <div className={cx('mt-4 flex items-center gap-2 text-sm font-semibold', soldOut || lowStock ? 'text-hot' : 'text-mint')}>
               <span className="relative flex size-2.5">{!soldOut && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-current opacity-60" />}<span className="relative inline-flex size-2.5 rounded-full bg-current" /></span>
@@ -184,7 +185,7 @@ function ProductView({ product, related }: { product: Product; related: Product[
             </div>
 
             <div className="mt-6 space-y-3 rounded-3xl bg-white p-5">
-              <p className="flex items-center gap-3 text-sm"><Truck size={18} className="text-brand" /><span>Recíbelo entre <b>{deliveryEstimate()}</b>{price >= STORE.freeShippingThreshold && <> · <b className="text-mint">Envío gratis</b></>}</span></p>
+              <p className="flex items-center gap-3 text-sm"><Truck size={18} className="text-brand" /><span>Recíbelo entre <b>{deliveryEstimate()}</b><br /><span className="text-ink-soft">{shippingText()}</span></span></p>
               <p className="flex items-center gap-3 text-sm"><Store size={18} className="text-brand" /><span>Retiro gratis en tienda: <b>listo en 2 horas</b></span></p>
               <hr className="border-line" />
               <Guarantees />

@@ -118,7 +118,7 @@ function ProductForm({ id, initial, rating }: { id?: string; initial: ProductInp
                   </select>
                 </Field>
               )}
-              <Field label="Descripción corta" className="sm:col-span-2">
+              <Field label="Frase de venta (debajo del nombre)" className="sm:col-span-2">
                 <textarea rows={2} maxLength={400} value={f.shortDescription} onChange={(e) => set('shortDescription', e.target.value)} className="input" />
               </Field>
             </div>

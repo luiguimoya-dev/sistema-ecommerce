@@ -27,7 +27,6 @@ export const settingsSchema = z.object({
   mapsUrl: optionalUrl,
   phoneCountryCode: z.string().regex(/^\d{1,4}$/),
   social: z.object({ facebook: optionalUrl, instagram: optionalUrl, tiktok: optionalUrl }),
-  freeShippingThreshold: z.number().int().min(0),
   shippingCost: z.number().int().min(0),
   warrantyMonths: z.number().int().min(0).max(60),
   returnDays: z.number().int().min(0).max(90),
@@ -67,13 +66,12 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   mapsUrl: 'https://maps.app.goo.gl/KH2CvhvrqXWm1GgVA',
   phoneCountryCode: '591',
   social: { facebook: '', instagram: '', tiktok: '' },
-  freeShippingThreshold: 3000,
   shippingCost: 50,
   warrantyMonths: 12,
   returnDays: 7,
   stats: { customers: '', rating: 0, reviews: '', yearsInBusiness: 0 },
   announcements: [
-    'Envío GRATIS en compras desde Bs 3.000',
+    'Envíos a domicilio o retiro en tienda',
     'Paga fácil con QR, transferencia o contra entrega',
     'Garantía oficial de 12 meses en todos los equipos',
     'Soporte técnico gratuito por WhatsApp',
@@ -105,6 +103,8 @@ export async function getSettings(): Promise<StoreSettings> {
       cod: { ...DEFAULT_SETTINGS.payments.cod, ...saved.payments?.cod },
     },
   }
+  // El envío ya no es gratis: un anuncio guardado antes no debe seguir prometiéndolo
+  cache.announcements = cache.announcements.map((a) => (/env[ií]os?\s+gratis/i.test(a) ? DEFAULT_SETTINGS.announcements[0] : a))
   return cache
 }
 

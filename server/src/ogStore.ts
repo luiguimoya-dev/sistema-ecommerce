@@ -5,7 +5,7 @@ import { CYAN, NAVY, PAPER, SKY, TEAL, cutout, dots, productImage, type CatalogP
  * Vista previa de la tienda al compartir su enlace (WhatsApp, Facebook): Techi mostrando una laptop real.
  * En el chat se ve a un cuarto de su tamaño: pocos textos y grandes.
  */
-export interface StoreCard { name: string; warrantyMonths: number; shipping: string; city: string }
+export interface StoreCard { name: string; warrantyMonths: number; city: string }
 
 const W = 1200, H = 630
 const CX = 885 // eje de Techi y la laptop
@@ -51,7 +51,7 @@ export async function storeCard(s: StoreCard, candidates: CatalogProduct[]) {
   const lw = photo?.w ?? 0, lh = photo?.h ?? 0
   const left = Math.round(CX - lw / 2), top = Math.round(FLOOR - lh)
 
-  const chips = [`Garantía de ${s.warrantyMonths} meses`, `Envío gratis desde ${s.shipping}`]
+  const chips = [`Garantía de ${s.warrantyMonths} meses`, 'Equipos 100 % originales']
   const back = svg(`
     <rect width="${W}" height="${H}" fill="url(#bg)"/>
     <path d="M1200 0 V120 L1080 0 Z" fill="${TEAL}" opacity=".5"/><path d="M1080 0 H1100 L1200 100 V120 Z" fill="${CYAN}"/>

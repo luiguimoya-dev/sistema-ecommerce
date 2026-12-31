@@ -5,7 +5,6 @@ import { motion } from 'motion/react'
 import type { Product } from '../types'
 import { useCart, useLists } from '../store/shop'
 import { cx } from '../lib/format'
-import { STORE } from '../config/store'
 import { assetUrl } from '../lib/api'
 import { ProductVisual } from './ProductVisual'
 import { ProductStage } from './ProductStage'
@@ -114,7 +113,6 @@ export function ProductCard({ product }: { product: Product }) {
         <div className="mt-auto flex items-end justify-between gap-2 pt-2">
           <div>
             <Price price={product.price} compareAt={product.compareAtPrice} />
-            {product.price >= STORE.freeShippingThreshold && <p className="text-[11px] font-semibold text-mint">Envío gratis</p>}
           </div>
           <button onClick={() => add(product)} aria-label={`Agregar ${product.name} al carrito`} className="grid size-11 shrink-0 place-items-center rounded-full bg-ink text-white transition hover:scale-110 hover:bg-brand">
             <Plus size={20} />

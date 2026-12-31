@@ -83,13 +83,12 @@ const spec = (p: ProductDTO, ...keys: string[]) => {
 }
 const savings = (p: ProductDTO) => (p.compareAtPrice && p.compareAtPrice > p.price ? p.compareAtPrice - p.price : 0)
 
-/** Frase de venta corta con datos reales: ahorro, stock bajo, regalo, envío gratis */
+/** Frase de venta corta con datos reales: ahorro, stock bajo, regalo */
 function hooks(p: ProductDTO, s: StoreSettings) {
   const out: string[] = []
   if (savings(p)) out.push(`ahorras ${money(savings(p))}`)
   if (p.specs['Regalo por tu compra']) out.push(`🎁 de regalo: ${p.specs['Regalo por tu compra']}`)
   if (p.stock > 0 && p.stock <= 5) out.push(`¡solo quedan ${p.stock}!`)
-  if (p.price >= s.freeShippingThreshold) out.push('envío gratis')
   return out.length ? ` (${out.join(', ')})` : ''
 }
 function line(p: ProductDTO, s: StoreSettings, why: string) {
@@ -230,10 +229,13 @@ export function basicAnswer(question: string, products: ProductDTO[], s: StoreSe
     store.push(`💳 Puedes pagar con **${payments(s)}**.${has(q, ['tarjeta', 'cuota', 'credito']) ? ' Por ahora no trabajamos con tarjeta ni cuotas.' : ''}${s.payments.cod.enabled && s.payments.cod.note ? ` Contra entrega: ${s.payments.cod.note}` : ''}`)
   }
   if (has(q, ['envio', 'enviar', 'delivery', 'llega', 'demora', 'tarda', 'entrega', 'despacho', 'domicilio'])) {
-    store.push(`🚚 Envío **gratis** en compras desde ${money(s.freeShippingThreshold)}; si no, cuesta ${money(s.shippingCost)}. Llega en 1 a 3 días hábiles, y también puedes retirarlo gratis en tienda.`)
+    store.push(`🚚 El envío a domicilio cuesta **${money(s.shippingCost)}**. Llega en 1 a 3 días hábiles, y también puedes retirarlo gratis en tienda.`)
   }
   if (has(q, ['garantia', 'devolu', 'cambio', 'falla', 'defecto', 'reparac', 'servicio tecnico', 'original'])) {
     store.push(`🛡️ Todos los equipos son **originales y sellados**, con **garantía oficial de ${s.warrantyMonths} meses** y ${s.returnDays} días para cambios. Además tienes soporte técnico por WhatsApp.`)
+  }
+  if (has(q, ['factura', 'facturan', 'nit'])) {
+    store.push('🧾 La factura no está incluida en el precio. Si la necesitas, escríbenos por WhatsApp antes de comprar y te decimos cómo hacerlo.')
   }
   if (has(q, ['donde', 'direccion', 'ubicacion', 'ubicados', 'tienda fisica', 'local', 'horario', 'atienden', 'abren', 'cierran', 'como llego'])) {
     store.push(`📍 Estamos en ${s.address}, ${s.city}. Horario: ${s.hours}.`)
@@ -298,7 +300,7 @@ export function basicAnswer(question: string, products: ProductDTO[], s: StoreSe
   if (has(q, ['oferta', 'descuento', 'promo', 'rebaja', 'regalo', 'liquidacion'])) {
     const r = rank((p) => savings(p) + (p.specs['Regalo por tu compra'] ? 1 : 0), (p) => highlight(p), '🔥 Ofertas de hoy:')
     if (r) return r
-    return `${prefix}Hoy no tenemos descuentos activos, pero todos los equipos incluyen garantía oficial de ${s.warrantyMonths} meses y envío gratis desde ${money(s.freeShippingThreshold)}. ¿Qué equipo buscas?`
+    return `${prefix}Hoy no tenemos descuentos activos, pero todos los equipos incluyen garantía oficial de ${s.warrantyMonths} meses. ¿Qué equipo buscas?`
   }
   if (has(q, ['barat', 'econom', 'menor precio', 'menos cuesta', 'accesible', 'poco presupuesto', 'presupuesto bajo'])) {
     const list = pool.sort((a, b) => a.price - b.price).slice(0, 3)
@@ -393,7 +395,7 @@ function aboutOne(p: ProductDTO, q: string, all: ProductDTO[], s: StoreSettings)
     `Lo mejor: ${highlight(p, 4)}.`,
     p.specs['Regalo por tu compra'] ? `🎁 Por tu compra te llevas gratis: ${p.specs['Regalo por tu compra']}.` : '',
     p.stock <= 0 ? 'Ahora mismo está agotado.' : p.stock <= 5 ? `¡Solo quedan ${p.stock} unidades!` : 'En stock, listo para enviar.',
-    `Incluye garantía oficial de ${s.warrantyMonths} meses${p.price >= s.freeShippingThreshold ? ' y envío gratis' : ''}.`,
+    `Incluye garantía oficial de ${s.warrantyMonths} meses.`,
     similar.length ? `Si quieres comparar, mira también ${ref(similar[0])} (${money(similar[0].price)}).` : '',
     '¿Para qué lo usarás? Así te confirmo si es el indicado.',
   ].filter(Boolean).join('\n')

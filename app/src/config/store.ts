@@ -18,7 +18,6 @@ export interface StoreSettings {
   mapsUrl: string
   phoneCountryCode: string
   social: { facebook: string; instagram: string; tiktok: string }
-  freeShippingThreshold: number
   shippingCost: number
   warrantyMonths: number
   returnDays: number
@@ -44,7 +43,6 @@ const DEFAULTS: StoreSettings = {
   mapsUrl: 'https://maps.app.goo.gl/KH2CvhvrqXWm1GgVA',
   phoneCountryCode: '591',
   social: { facebook: '', instagram: '', tiktok: '' },
-  freeShippingThreshold: 3000,
   shippingCost: 50,
   warrantyMonths: 12,
   returnDays: 7,

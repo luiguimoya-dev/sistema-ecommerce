@@ -51,7 +51,7 @@ const USES: { id: string; match: string[]; kind: TechiKind; icon: IconName; titl
   { id: 'diseno', match: ['diseno'], kind: 'diseno', icon: 'layers', title: (c) => `${c} para Diseño`, line2: 'DISEÑO Y CREACIÓN', joiner: true,
     sub: 'Pantalla y potencia para crear sin esperas.', bullets: ['Edición de foto y video', 'Programas de diseño y 3D', 'Colores y detalle en pantalla'] },
   { id: 'oficina', match: ['empresa', 'oficina'], kind: 'oficina', icon: 'laptop', title: (c) => `${c} para Oficina y Empresa`, line2: 'OFICINA Y EMPRESA', joiner: true,
-    sub: 'Equipos confiables para trabajar todo el día.', bullets: ['Office, correo y videollamadas', 'Resistentes al uso diario', 'Con factura y garantía'] },
+    sub: 'Equipos confiables para trabajar todo el día.', bullets: ['Office, correo y videollamadas', 'Resistentes al uso diario', 'Originales y con garantía'] },
   { id: 'estudio', match: ['estudio', 'hogar'], kind: 'estudio', icon: 'monitor', title: (c) => `${c} para Estudio y Hogar`, line2: 'ESTUDIO Y HOGAR', joiner: true,
     sub: 'Para clases, tareas y entretenimiento en casa.', bullets: ['Clases virtuales y tareas', 'Livianas y fáciles de llevar', 'Precios accesibles'] },
 ]

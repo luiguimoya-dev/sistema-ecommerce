@@ -30,8 +30,8 @@ export async function renderIndex(req: FastifyRequest, webDist: string) {
   const origin = siteOrigin(req)
   const path = req.url.split('?')[0]
   let title = `${s.name} · Laptops, PCs, impresoras y accesorios con garantía`
-  let description = `${s.tagline} Equipos 100% originales con garantía oficial de ${s.warrantyMonths} meses, envío gratis desde ${money(s.freeShippingThreshold)} y asesoría por WhatsApp. ${s.city}.`
-  let image = `${origin}/api/og/tienda.jpg?v=2` // al cambiar el diseño, sube el número: WhatsApp guarda la imagen anterior
+  let description = `${s.tagline} Equipos 100% originales con garantía oficial de ${s.warrantyMonths} meses, envíos a domicilio y asesoría por WhatsApp. ${s.city}.`
+  let image = `${origin}/api/og/tienda.jpg?v=3` // al cambiar el diseño, sube el número: WhatsApp guarda la imagen anterior
   let type = 'website'
   let extra = ''
 
@@ -126,7 +126,7 @@ export async function seoRoutes(app: FastifyInstance) {
     const s = await getSettings()
     if (slug === 'tienda') {
       const rows = await db.product.findMany({ where: { active: true, categoryId: 'laptops', stock: { gt: 0 } }, orderBy: [{ price: 'desc' }, { id: 'asc' }] })
-      const card = { name: s.name, warrantyMonths: s.warrantyMonths, shipping: money(s.freeShippingThreshold), city: s.city }
+      const card = { name: s.name, warrantyMonths: s.warrantyMonths, city: s.city }
       const key = JSON.stringify([card, rows.map((p) => [p.id, p.updatedAt.getTime()])])
       if (storeImage?.key !== key) storeImage = { key, jpg: await storeCard(card, rows.map(toProductDTO)) }
       return reply.header('Content-Type', 'image/jpeg').header('Cache-Control', 'public, max-age=3600').send(storeImage.jpg)

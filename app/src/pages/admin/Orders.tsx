@@ -125,7 +125,7 @@ function OrderDrawer({ order: o, onClose }: { order: Order; onClose: () => void 
             <dl className="mt-2 space-y-1 border-t border-line pt-2">
               <div className="flex justify-between"><dt>Subtotal</dt><dd>{money(o.subtotal)}</dd></div>
               {o.discount > 0 && <div className="flex justify-between text-mint"><dt>Descuento combos</dt><dd>-{money(o.discount)}</dd></div>}
-              <div className="flex justify-between"><dt>Envío</dt><dd>{o.shipping ? money(o.shipping) : 'Gratis'}</dd></div>
+              <div className="flex justify-between"><dt>Envío</dt><dd>{o.shipping ? money(o.shipping) : o.delivery === 'pickup' ? 'Retiro en tienda' : 'Por coordinar'}</dd></div>
               <div className="flex justify-between text-base font-bold"><dt>Total</dt><dd>{money(o.total)}</dd></div>
             </dl>
           </section>
